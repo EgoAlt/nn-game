@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bragg or Be Eaten · chameleon level</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{
+  --night:#170c2b; --plum:#2a1450; --canopy:#0f3b3a; --pollen:#ffd447;
+  --hawk:#ff4f6d; --mist:#efe9ff; --ink:#0c0618; --dim:#a99cc9; --line:#3a2766;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--mist);
+  font-family:'Atkinson Hyperlegible',system-ui,sans-serif;overflow:hidden}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:100vh}
+.stage{position:relative;overflow:hidden;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+#game{display:block;width:100%;height:100%}
+
+/* overlays */
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(ellipse at 50% 40%,rgba(23,12,43,.55),rgba(12,6,24,.92));
+  transition:opacity .35s ease}
+.overlay.hidden{opacity:0;pointer-events:none}
+.card{max-width:640px;padding:28px 34px;text-align:center}
+.eyebrow{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--pollen)}
+h1.logo{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:.92;margin:14px 0 18px;
+  font-size:clamp(44px,7.2vw,92px);
+  background:linear-gradient(90deg,#5d5bff 0%,#2fa8ff 18%,#28d17c 38%,#d9e021 55%,#ffb020 70%,#ff5a3c 86%,#d0213f 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 5px 0 var(--ink)) drop-shadow(0 0 22px rgba(255,212,71,.25))}
+.card p{font-size:17px;line-height:1.45;color:var(--mist);margin:0 auto 12px;max-width:52ch}
+.keys{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;margin:18px 0 6px;font-size:14px;color:var(--dim)}
+kbd{font-family:Bungee,sans-serif;font-size:12px;color:var(--ink);background:var(--pollen);
+  border-radius:6px;padding:3px 8px;box-shadow:0 3px 0 #b48a00;margin-right:6px}
+.go{font-family:Bungee,sans-serif;font-size:22px;color:var(--ink);background:var(--pollen);border:0;
+  border-radius:14px;padding:14px 30px;margin-top:18px;cursor:pointer;box-shadow:0 6px 0 #b48a00;
+  transition:transform .08s}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #b48a00}
+.go.alt{background:var(--mist);box-shadow:0 6px 0 #8a80a8}
+.card .go{margin:18px 6px 0}
+.go.alt:active{box-shadow:0 2px 0 #8a80a8}
+.go:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.best{margin-top:14px;font-size:13px;color:var(--dim)}
+.bigscore{font-family:Bungee,sans-serif;font-size:96px;line-height:1;color:var(--pollen);
+  text-shadow:0 6px 0 var(--ink)}
+.stats{display:flex;gap:26px;justify-content:center;margin:12px 0 4px;font-size:14px;color:var(--dim)}
+.stats b{display:block;font-size:22px;color:var(--mist)}
+
+/* physics panel */
+.panel{background:linear-gradient(180deg,#1d1037,#120a24);border-left:4px solid var(--ink);
+  box-shadow:inset 3px 0 0 #2c1a52;overflow-y:auto;padding:14px 16px 18px;
+  display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.38}
+.panel h2{font-family:Bungee,sans-serif;font-weight:400;font-size:19px;line-height:1.1;margin-top:4px}
+.panel h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--pollen);margin-bottom:6px}
+.panel p{color:#d8cff3}
+.block{background:rgba(12,6,24,.45);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.eq{font-size:15px;line-height:1.75}
+.eq .main{font-size:19px;color:#fff}
+.eq small{display:block;font-size:12px;color:var(--dim);line-height:1.4;margin-top:4px}
+.eq i{font-style:italic}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td{padding:1.5px 0;vertical-align:baseline}
+td:last-child{text-align:right;white-space:nowrap;font-weight:700;color:#fff}
+td.src{font-weight:400;color:var(--dim);font-size:11.5px}
+tr.key td{color:var(--pollen)}
+tr.key td:last-child{color:var(--pollen);font-size:15px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:2px solid var(--ink);
+  vertical-align:-1px;margin-right:6px;box-shadow:0 0 0 1px #ffffff40}
+canvas.plot{width:100%;display:block;border-radius:8px;background:#0e0720}
+td.pass{color:#5fe08a;font-weight:700;padding-left:10px}td.fail{color:#ff4f6d;font-weight:700;padding-left:10px}
+table.fig th{font-size:11px;font-weight:700;color:var(--dim);text-align:right;padding-bottom:3px}
+table.fig th:first-child,table.fig td:first-child{text-align:left}
+table.fig td{text-align:right;font-weight:400;color:#efe9ff;white-space:nowrap}
+table.fig td:last-child{font-weight:700}
+.cap{font-size:11.5px;color:var(--dim);margin-top:6px}
+.limits{font-size:12px;color:#cfc4ea}
+.src-line{font-size:11.5px;color:var(--dim)}
+.toolbar{position:absolute;right:14px;bottom:12px;display:flex;gap:8px;font-size:12px;color:var(--dim)}
+
+@media (max-width:980px){
+  html,body{overflow:auto}
+  .app{grid-template-columns:1fr;grid-template-rows:68vh auto;height:auto}
+  .panel{border-left:0;border-top:4px solid var(--ink)}
+}
+@media (prefers-reduced-motion:reduce){ .overlay{transition:none} }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="stage" id="stage" aria-label="Game area. Hold space to swell the lattice.">
+    <canvas id="game"></canvas>
+
+    <section class="overlay" id="titleScreen">
+      <div class="card">
+        <div class="eyebrow">Nanotechnologies &amp; Nanoelectronics · Week 5 · Photonic crystals</div>
+        <h1 class="logo">Bragg or<br>Be Eaten</h1>
+        <p>You are a panther chameleon. Your color comes from a lattice of guanine nanocrystals in your skin. Swell the lattice and the reflected light moves toward red. Relax it and it moves back toward blue.</p>
+        <p>Match the leaf under your feet before the harrier-hawk strikes.</p>
+        <div class="keys">
+          <span><kbd>Space</kbd>hold to swell, release to relax</span>
+          <span><kbd>P</kbd>pause</span>
+          <span><kbd>M</kbd>mute</span>
+        </div>
+        <button class="go" id="startBtn">Play the level</button>
+        <button class="go alt" id="endlessBtn">Endless mode</button>
+        <div class="best">The level: survive 5 strikes to clear it. Endless: survive as long as you can.</div>
+        <div class="best" id="titleBest"></div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="clearScreen">
+      <div class="card">
+        <div class="eyebrow">You matched the leaf 5 times. The hawk gave up.</div>
+        <h1 class="logo" style="font-size:64px">Level cleared</h1>
+        <div class="stats">
+          <div><b id="clearLives">3</b>lives left</div>
+          <div><b id="clearBpm">90</b>top tempo (BPM)</div>
+          <div><b id="clearWin">±25</b>tightest window (nm)</div>
+        </div>
+        <button class="go" id="clearAgainBtn">Play again</button>
+        <button class="go alt" id="clearEndlessBtn">Try endless mode</button>
+        <div class="best">or press <kbd>Space</kbd> to play again</div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="overScreen">
+      <div class="card">
+        <div class="eyebrow">Spotted. The hawk had lunch.</div>
+        <div class="bigscore" id="finalScore">0</div>
+        <p id="overStat">strikes survived</p>
+        <div class="stats" id="overStats">
+          <div><b id="finalBest">0</b>best</div>
+          <div><b id="finalBpm">90</b>top tempo (BPM)</div>
+          <div><b id="finalWin">±25</b>tightest window (nm)</div>
+        </div>
+        <button class="go" id="againBtn">Play again</button>
+        <div class="best">or press <kbd>Space</kbd></div>
+      </div>
+    </section>
+
+    <section class="overlay hidden" id="pauseScreen">
+      <div class="card"><h1 class="logo" style="font-size:64px">Paused</h1><p>Press P to go on.</p></div>
+    </section>
+  </main>
+
+  <aside class="panel" aria-label="Physics of the level">
+    <div>
+      <div class="eyebrow">Week 5 · Photonic crystals</div>
+      <h2>Why the skin changes color</h2>
+    </div>
+    <div class="block">
+      <h3>Live</h3>
+      <table>
+        <tr><td>Lattice constant <i>a</i></td><td id="r-a">–</td></tr>
+        <tr><td>Nearest spacing <i>s</i> = <i>a</i>/√2</td><td id="r-s">–</td></tr>
+        <tr><td>Guanine fill fraction <i>f</i></td><td id="r-f">–</td></tr>
+        <tr><td>Effective index <i>n</i><sub>eff</sub></td><td id="r-n">–</td></tr>
+        <tr><td>Head-on Bragg <i>λ</i><sub>L</sub> / <i>λ</i><sub>X</sub></td><td id="r-d">–</td></tr>
+        <tr class="key"><td><span class="sw" id="sw-me"></span>Your median <i>λ</i></td><td id="r-lam">–</td></tr>
+        <tr><td>Spread, 10 to 90% of directions</td><td id="r-dlam">–</td></tr>
+        <tr class="key"><td><span class="sw" id="sw-target"></span>Leaf color <i>λ</i><sub>target</sub></td><td id="r-target">–</td></tr>
+        <tr><td>Lattice that matches it</td><td id="r-at">–</td></tr>
+        <tr><td>Miss <i>λ</i><sub>med</sub> − <i>λ</i><sub>target</sub></td><td id="r-miss">–</td></tr>
+        <tr><td>Safe window</td><td id="r-win">–</td></tr>
+      </table>
+    </div>
+
+    <div class="block">
+      <h3>Reflected band vs leaf</h3>
+      <canvas class="plot" id="spec" height="120"></canvas>
+      <div class="cap">Curve: your skin's reflection, summed over all crystal directions (model). White line: the median over crystal directions, which the hit test scores. Shaded strip: the safe window around the leaf's color.</div>
+    </div>
+
+    <p>A male panther chameleon's top skin layer (S-iridophores) holds guanine nanocrystals in a close-packed lattice. The lattice reflects light by Bragg reflection, and because the crystal domains point every way, the skin shows the reflection averaged over all directions. The animal tunes its color by changing the lattice constant <i>a</i>. The crystals keep their size.</p>
+
+    <div class="block eq">
+      <h3>Model (the paper's FCC lattice, direction-averaged Bragg estimate)</h3>
+      <div class="main"><i>λ</i>(<b>u</b>) = max<sub><b>G</b></sub> 2 <i>n</i><sub>eff</sub> <i>d</i><sub><b>G</b></sub> cos <i>θ</i><sub><b>G</b></sub></div>
+      <div><i>d</i><sub>111</sub> = <i>a</i>/√3,&nbsp; <i>d</i><sub>200</sub> = <i>a</i>/2,&nbsp; <i>n</i><sub>eff</sub>² = <i>f n</i><sub>g</sub>² + (1 − <i>f</i>) <i>n</i><sub>c</sub>²,&nbsp; <i>f</i> = (2π/3)(<i>d</i>/<i>a</i>)³</div>
+      <div>Δ<i>λ</i>/<i>λ</i> ≈ |<i>ε</i><sub><b>G</b></sub>| / <i>ε̄</i> for each face</div>
+      <small>For each of 4,000 directions <b>u</b>, light meets the nearest face of the first Brillouin zone: one of the 8 {111} faces (L points) or 6 {200} faces (X points), at angle <i>θ</i><sub><b>G</b></sub> to its normal. The skin's color sums every direction's band. <i>ε</i><sub><b>G</b></sub> = <i>f</i>(<i>n</i><sub>g</sub>² − <i>n</i><sub>c</sub>²)·3(sin <i>x</i> − <i>x</i> cos <i>x</i>)/<i>x</i>³ with <i>x</i> = |<b>G</b>|<i>d</i>/2: the first Fourier component of the lattice, which the paper notes sets the optical response for <i>a</i>/<i>λ</i> &lt; 1. The paper computed full photonic bands, so this is an estimate of its model.</small>
+    </div>
+
+    <div class="block">
+      <h3>Inputs</h3>
+      <table>
+        <tr><td>Crystal diameter <i>d</i></td><td>127.4 nm</td></tr>
+        <tr><td class="src" colspan="2">TEM mean of 1,325 crystals, 5 males</td></tr>
+        <tr><td>Index of guanine <i>n</i><sub>g</sub></td><td>1.83</td></tr>
+        <tr><td>Index of cytoplasm <i>n</i><sub>c</sub></td><td>1.33</td></tr>
+        <tr><td>Your lattice range <i>a</i></td><td>240 to 480 nm</td></tr>
+        <tr><td class="src" colspan="2">the paper's model range (Fig. 1b)</td></tr>
+        <tr><td>Target range <i>a</i></td><td>254 to 402 nm</td></tr>
+        <tr><td class="src" colspan="2">measured skin samples (Suppl. Table 1)</td></tr>
+      </table>
+    </div>
+
+    <div class="block">
+      <h3>Model vs measured skin</h3>
+      <canvas class="plot" id="valid" height="200"></canvas>
+      <div class="cap">Line: the median <i>λ</i>(<i>a</i>) from the model, drawn in the model's color, with the 10 to 90% spread of directions shaded. Dots: the TEM lattice of 12 skin samples from 5 males, in the color the skin showed (bars ±1σ). Blue skin (a = 254 to 263 nm) gives medians of 379 to 389 nm, at the edge of the visible range, and the game draws it violet, near CIE (0.17, 0.01). The paper's model is blue there, near (0.16, 0.08) in Fig. 1b. This gap is the main limit of the Bragg estimate at small <i>a</i>. The other skin colors also depend on pigment cells or a deeper broadband layer (yellow skin, for example, is a longer-wavelength reflection seen under yellow pigment), so they are a weaker test of the model.</div>
+    </div>
+
+    <div class="block">
+      <h3>Model check</h3>
+      <table id="checkLimits"></table>
+      <table class="fig" id="checkFig" style="margin-top:8px">
+        <thead><tr><th><i>a</i> (nm)</th><th>Fig. 1b (<i>x</i>, <i>y</i>)</th><th>game (<i>x</i>, <i>y</i>)</th><th>gap</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div class="cap">Run on the code above each time the page loads. Top: three known limits of the FCC model. Bottom: the game's colors next to seven points of the paper's Fig. 1b, read by eye (each about ±0.02), with paper and game swatches. The gaps are a comparison and never fail the check: the game uses a Bragg estimate, where the paper computed full photonic bands.</div>
+    </div>
+
+    <p class="limits"><b>Limits.</b> The model predicts the color of the reflection summed over all crystal directions, not how bright it is. Real green skin is this blue reflection seen through yellow pigment cells. The game shows the lattice's own color. A real chameleon needs about two minutes to change. The game speeds that up.</p>
+    <p class="src-line">Source: J. Teyssier, S. V. Saenko, D. van der Marel, M. C. Milinkovitch, “Photonic crystals cause active colour change in chameleons,” <i>Nat. Commun.</i> 6, 6368 (2015), doi:10.1038/ncomms7368. Colors: CIE 1931 functions (Wyman, Sloan &amp; Shirley 2013 fit, with its hue held at the 400 and 660 nm ends where the fit drifts) to sRGB.</p>
+  </aside>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   PHYSICS: Teyssier et al. 2015, FCC lattice of guanine spheres
+   ===================================================================== */
+const D_CRYSTAL = 127.4;            // nm, Suppl. Table 1 mean diameter
+const N_G = 1.83, N_C = 1.33;       // guanine, cytoplasm
+const EPS_G = N_G * N_G, EPS_C = N_C * N_C;
+const A_MIN = 240, A_MAX = 480;     // the paper's model range (Fig. 1b)
+const A_T_MIN = 254, A_T_MAX = 402; // measured skin samples (Suppl. Table 1)
+
+// The crystals in the skin point every way, so the paper averages the reflection over all
+// directions. Along a direction u, light meets the first Brillouin-zone face G at the Bragg
+// condition lambda = 2 n_eff d_G cos(theta_G). The nearest face gives the longest lambda.
+// Faces of the FCC zone: 8 {111} faces (L points, d = a/sqrt3) and 6 {200} faces (X points,
+// d = a/2). Every lambda scales with n_eff a, so the shape of the spread is fixed: precompute
+// lambda/(n_eff a) once over N_DIR directions spread evenly on the sphere.
+const N_DIR = 4000, BIN = 0.004;
+const DIR_RATIO = [], DIR_HIST = [new Float64Array(400), new Float64Array(400)];   // [L, X]
+for (let i = 0; i < N_DIR; i++) {
+  const z = 1 - 2 * (i + 0.5) / N_DIR, r = Math.sqrt(1 - z * z), ph = i * Math.PI * (3 - Math.sqrt(5));
+  const k = [Math.abs(r * Math.cos(ph)), Math.abs(r * Math.sin(ph)), Math.abs(z)];
+  const rL = (2 / Math.sqrt(3)) * (k[0] + k[1] + k[2]) / Math.sqrt(3);   // 2 (a/sqrt3) cos(theta_L) / a
+  const rX = Math.max(k[0], k[1], k[2]);                                  // 2 (a/2) cos(theta_X) / a
+  const fam = rL >= rX ? 0 : 1, q = fam ? rX : rL;
+  DIR_RATIO.push(q); DIR_HIST[fam][Math.round(q / BIN)]++;
+}
+DIR_RATIO.sort((p, q) => p - q);
+const R_MED = DIR_RATIO[N_DIR >> 1], R_LO = DIR_RATIO[Math.round(N_DIR * 0.1)], R_HI = DIR_RATIO[Math.round(N_DIR * 0.9)];
+
+function lattice(a) {
+  const f = (2 * Math.PI / 3) * Math.pow(D_CRYSTAL / a, 3);
+  const eps = f * EPS_G + (1 - f) * EPS_C;
+  const n = Math.sqrt(eps), na = n * a;
+  const form = x => 3 * (Math.sin(x) - x * Math.cos(x)) / (x * x * x);
+  const xL = Math.PI * Math.sqrt(3) * D_CRYSTAL / a, xX = 2 * Math.PI * D_CRYSTAL / a;   // |G| d / 2
+  const relL = Math.abs(f * (EPS_G - EPS_C) * form(xL)) / eps, relX = Math.abs(f * (EPS_G - EPS_C) * form(xX)) / eps;
+  return { a, s: a / Math.SQRT2, f, n, lamL: 2 * na / Math.sqrt(3), lamX: na, relL, relX,
+    lam: R_MED * na, lo: R_LO * na, hi: R_HI * na };
+}
+// Reflectance from 300 to 780 nm in 2 nm steps: the sum over directions of each direction's
+// band (width rel * lambda from the first Fourier component of its face), peak set to 1.
+function spectrum(L) {
+  const S = new Float64Array(241), na = L.n * L.a;
+  for (let fam = 0; fam < 2; fam++) {
+    const H = DIR_HIST[fam], rel = fam ? L.relX : L.relL;
+    for (let b = 0; b < H.length; b++) {
+      if (!H[b]) continue;
+      const lc = b * BIN * na, half = rel * lc / 2;
+      for (let j = 0; j < 241; j++) {
+        const dx = Math.abs(300 + 2 * j - lc);
+        S[j] += H[b] * (dx <= half ? 1 : Math.exp(-0.5 * Math.pow((dx - half) / 6, 2)));
+      }
+    }
+  }
+  const M = Math.max(...S) || 1; for (let j = 0; j < 241; j++) S[j] /= M;
+  return S;
+}
+function aForLambda(l) {
+  let lo = A_MIN, hi = A_MAX;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (lattice(m).lam < l) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+const LAM_MIN = lattice(A_MIN).lam, LAM_MAX = lattice(A_MAX).lam;
+const LAM_T_MIN = lattice(A_T_MIN).lam, LAM_T_MAX = lattice(A_T_MAX).lam;
+
+// Supplementary Table 1: [animal, skin color, mean a (nm), sd]
+const SAMPLES = [
+  [1,'white',327,34],[1,'yellow',351,40],[2,'white',361,42],[2,'blue',263,31],
+  [3,'white',322,42],[3,'blue',254,38],[3,'green',270,40],[4,'white',369,41],
+  [4,'yellow',380,45],[5,'red',372,51],[5,'white',345,44],[5,'yellow',402,35]];
+const SKIN = { white:'#f3f0ff', yellow:'#ffd23f', blue:'#3d7bff', green:'#36c46a', red:'#ee4a3c' };
+
+/* =====================================================================
+   COLOR: reflection band -> CIE XYZ -> sRGB
+   ===================================================================== */
+function gpiece(x, mu, s1, s2) { const t = (x - mu) / (x < mu ? s1 : s2); return Math.exp(-0.5 * t * t); }
+// The analytic fit is accurate inside about 400 to 660 nm. Past those ends its tails
+// drift (deep red turns green), so hold the chromaticity of the end point and let the
+// luminance fall like the tabulated CIE 1931 y-bar (about x15 from 660 to 700 nm,
+// x10 from 400 to 380 nm).
+function cmf(l) {
+  if (l > 660) return cmfFit(660).map(v => v * Math.exp(-(l - 660) / 14.8));
+  if (l < 400) return cmfFit(400).map(v => v * Math.exp(-(400 - l) / 8.6));
+  return cmfFit(l);
+}
+function cmfFit(l) {
+  return [
+    1.056 * gpiece(l, 599.8, 37.9, 31.0) + 0.362 * gpiece(l, 442.0, 16.0, 26.7) - 0.065 * gpiece(l, 501.1, 20.4, 26.2),
+    0.821 * gpiece(l, 568.8, 46.9, 40.5) + 0.286 * gpiece(l, 530.9, 16.3, 31.1),
+    1.217 * gpiece(l, 437.0, 11.8, 36.0) + 0.681 * gpiece(l, 459.0, 26.0, 13.8)];
+}
+function bandXYZ(lam, width) {
+  let X = 0, Y = 0, Z = 0; const half = width / 2;
+  for (let l = 380; l <= 780; l += 2) {
+    const dx = Math.abs(l - lam);
+    const r = dx <= half ? 1 : Math.exp(-0.5 * Math.pow((dx - half) / 6, 2));
+    const c = cmf(l); X += r * c[0]; Y += r * c[1]; Z += r * c[2];
+  }
+  return [X, Y, Z];
+}
+const srgb = v => { v = Math.max(0, Math.min(1, v)); return v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; };
+function xyzToRgb([X, Y, Z]) {
+  let R = 3.2406 * X - 1.5372 * Y - 0.4986 * Z, G = -0.9689 * X + 1.8758 * Y + 0.0415 * Z, B = 0.0557 * X - 0.2040 * Y + 1.0570 * Z;
+  // out of gamut: add a little white, then clip what is still negative
+  const m = Math.min(R, G, B); if (m < 0) { const w = -0.25 * m; R += w; G += w; B += w; }
+  R = Math.max(0, R); G = Math.max(0, G); B = Math.max(0, B);
+  const M = Math.max(R, G, B) || 1; return [R / M, G / M, B / M];
+}
+function specXYZ(S) {
+  let X = 0, Y = 0, Z = 0;
+  for (let j = 0; j < S.length; j++) { const c = cmf(300 + 2 * j); X += S[j] * c[0]; Y += S[j] * c[1]; Z += S[j] * c[2]; }
+  return [X, Y, Z];
+}
+function buildTable(list) {   // list of CIE XYZ
+  const raw = list.map(xyz => ({ rgb: xyzToRgb(xyz), Y: xyz[1] }));
+  const Ymax = Math.max(...raw.map(r => r.Y));
+  return raw.map(({ rgb, Y }) => { const k = 0.45 + 0.55 * Math.min(1, Math.pow(Y / Ymax, 0.45) * 1.05);
+    return rgb.map(v => Math.round(255 * srgb(v * k))); });
+}
+const COLOR_A = buildTable(Array.from({ length: 481 }, (_, i) => specXYZ(spectrum(lattice(A_MIN + i * 0.5)))));
+const RAINBOW = buildTable(Array.from({ length: 401 }, (_, i) => bandXYZ(380 + i, 6)));
+const colA = a => COLOR_A[Math.round((clamp(a, A_MIN, A_MAX) - A_MIN) * 2)];
+const colL = l => RAINBOW[Math.round(clamp(l, 380, 780) - 380)];
+
+/* =====================================================================
+   SMALL HELPERS
+   ===================================================================== */
+function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+const lerp = (a, b, t) => a + (b - a) * t;
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+const easeIn = t => t * t * t;
+const easeOutBack = t => { const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+const mix = (c1, c2, t) => [0, 1, 2].map(i => Math.round(lerp(c1[i], c2[i], t)));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const WHITE = [255, 255, 255], BLACK = [0, 0, 0], INK = '#0c0618', INKC = [12, 6, 24];
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function readBest() {
+  try { return +(localStorage.getItem('braggOrBeEaten.best') || 0); } catch (e) { return 0; }   // storage blocked
+}
+// the audio clock as heard: drawing and the strike test use it, so the hit lands with the
+// screech even on Bluetooth or HDMI output (capped so a strike always settles before the
+// next cycle is planned, 0.12 s ahead)
+const nowA = () => AC.currentTime - Math.min(AC.outputLatency || 0, 0.15);
+
+/* =====================================================================
+   AUDIO: everything synthesized in Web Audio
+   ===================================================================== */
+let AC = null, master, musicBus, sfxBus, revSend, noiseBuf, hum, humGain, muted = false;
+const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+function initAudio() {
+  if (AC) return;
+  AC = new (window.AudioContext || window.webkitAudioContext)();
+  const comp = AC.createDynamicsCompressor();
+  comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+  master = AC.createGain(); master.gain.value = muted ? 0 : 0.85;
+  master.connect(comp); comp.connect(AC.destination);
+  musicBus = AC.createGain(); musicBus.gain.value = 0.8; musicBus.connect(master);
+  sfxBus = AC.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
+  const conv = AC.createConvolver(); conv.buffer = impulse(2.4, 2.6);
+  revSend = AC.createGain(); revSend.gain.value = 0.22; revSend.connect(conv); conv.connect(master);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+  const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  // the "skin hum": its pitch follows the lattice while you swell it
+  hum = AC.createOscillator(); hum.type = 'triangle'; hum.frequency.value = 220;
+  const hlp = AC.createBiquadFilter(); hlp.type = 'lowpass'; hlp.frequency.value = 1400;
+  humGain = AC.createGain(); humGain.gain.value = 0;
+  hum.connect(hlp); hlp.connect(humGain); humGain.connect(sfxBus); humGain.connect(revSend); hum.start();
+}
+function impulse(sec, decay) {
+  const len = Math.floor(AC.sampleRate * sec), b = AC.createBuffer(2, len, AC.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+  return b;
+}
+function env(g, t, a, peak, d) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+}
+function osc(type, f, t, dur, dest) {
+  const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  o.connect(dest); o.start(t); o.stop(t + dur + 0.05); return o;
+}
+function gainTo(dest, ...more) { const g = AC.createGain(); g.connect(dest); more.forEach(m => g.connect(m)); return g; }
+function noise(t, dur, dest, type, freq, peak, q = 0.7) {
+  const s = AC.createBufferSource(); s.buffer = noiseBuf;
+  const f = AC.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+  const g = AC.createGain(); s.connect(f); f.connect(g); g.connect(dest);
+  env(g, t, 0.002, peak, dur); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  return { s, f, g };
+}
+// --- instruments
+function kick(t, v = 1) {
+  const g = gainTo(musicBus); env(g, t, 0.003, 0.95 * v, 0.36);
+  const o = osc('sine', 165, t, 0.45, g); o.frequency.exponentialRampToValueAtTime(44, t + 0.12);
+  noise(t, 0.015, musicBus, 'highpass', 2500, 0.18 * v);
+}
+function clap(t, v = 1) {
+  for (let i = 0; i < 3; i++) noise(t + i * 0.011, 0.025, musicBus, 'bandpass', 1500, 0.32 * v, 1.2);
+  const r = noise(t + 0.033, 0.16, musicBus, 'bandpass', 1250, 0.28 * v, 0.9); r.g.connect(revSend);
+}
+function hat(t, v = 1, open = false) { noise(t, open ? 0.2 : 0.03, musicBus, 'highpass', 8200, 0.15 * v); }
+function shaker(t, v = 1) { noise(t, 0.045, musicBus, 'bandpass', 6200, 0.085 * v, 1.6); }
+function marimba(t, f, v = 1) {
+  const g = gainTo(musicBus, revSend); env(g, t, 0.002, 0.3 * v, 0.5); osc('sine', f, t, 0.62, g);
+  const g2 = gainTo(musicBus); env(g2, t, 0.001, 0.12 * v, 0.08); osc('sine', f * 3.93, t, 0.14, g2);
+  if (f * 9.2 < 0.45 * AC.sampleRate) {   // skip the click partial above the Nyquist limit
+    const g3 = gainTo(musicBus); env(g3, t, 0.001, 0.05 * v, 0.018); osc('triangle', f * 9.2, t, 0.05, g3);
+  }
+}
+function bass(t, f, dur, v = 1) {
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(1000, t); lp.frequency.exponentialRampToValueAtTime(240, t + dur);
+  const g = gainTo(musicBus); lp.connect(g); env(g, t, 0.006, 0.4 * v, dur);
+  osc('triangle', f, t, dur + 0.1, lp); osc('sine', f / 2, t, dur + 0.1, lp);
+}
+function lead(t, f, dur, v = 1) {
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400;
+  const g = gainTo(musicBus, revSend); lp.connect(g); env(g, t, 0.012, 0.075 * v, dur);
+  const o1 = osc('square', f, t, dur + 0.1, lp), o2 = osc('sawtooth', f * 1.006, t, dur + 0.1, lp);
+  const lfo = AC.createOscillator(); lfo.frequency.value = 5.6; const lg = AC.createGain(); lg.gain.value = f * 0.009;
+  lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency); lfo.start(t + 0.08); lfo.stop(t + dur + 0.1);
+}
+function logdrum(t, f, v = 1) {
+  const g = gainTo(musicBus, revSend); env(g, t, 0.003, 0.36 * v, 0.28);
+  const o = osc('sine', f * 1.6, t, 0.32, g); o.frequency.exponentialRampToValueAtTime(f, t + 0.07);
+}
+function clave(t, f = 2500, v = 1) { const g = gainTo(musicBus, revSend); env(g, t, 0.001, 0.16 * v, 0.045); osc('sine', f, t, 0.07, g); }
+function crash(t, v = 1) { const n = noise(t, 1.3, musicBus, 'highpass', 5200, 0.14 * v); n.g.connect(revSend); }
+function pad(t, notes, dur, v = 1) {
+  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1000;
+  const g = gainTo(musicBus, revSend); lp.connect(g);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.035 * v, t + dur * 0.35); g.gain.linearRampToValueAtTime(0.0001, t + dur);
+  notes.forEach(m => { osc('sawtooth', mtof(m), t, dur, lp); osc('sawtooth', mtof(m) * 1.004, t, dur, lp); });
+}
+// --- sound effects
+function whoosh(t) {
+  const n = noise(t, 0.38, sfxBus, 'bandpass', 500, 0.22, 2);
+  n.f.frequency.exponentialRampToValueAtTime(4200, t + 0.35); n.g.connect(revSend);
+}
+function windup(t, dur, v = 1) {
+  const g = gainTo(sfxBus); g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.06 * v, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  const o = osc('sine', 700, t, dur, g); o.frequency.exponentialRampToValueAtTime(2100, t + dur);
+  const trem = AC.createOscillator(); trem.frequency.value = 18; const tg = AC.createGain(); tg.gain.value = 0.03 * v;
+  trem.connect(tg); tg.connect(g.gain); trem.start(t); trem.stop(t + dur);
+}
+function screech(t, v = 1) {
+  const g = gainTo(sfxBus, revSend); env(g, t, 0.01, 0.16 * v, 0.42);
+  const o = osc('sawtooth', 2700, t, 0.5, g); o.frequency.exponentialRampToValueAtTime(950, t + 0.45);
+  const fm = AC.createOscillator(); fm.frequency.value = 55; const fg = AC.createGain(); fg.gain.value = 420;
+  fm.connect(fg); fg.connect(o.frequency); fm.start(t); fm.stop(t + 0.5);
+  noise(t, 0.3, sfxBus, 'bandpass', 3000, 0.1 * v, 3);
+}
+function tick(t, i) { clave(t, [1800, 2200, 2700][i] || 2000, 1.2); }
+function jingle(t) {
+  [79, 83, 86, 91, 95].forEach((m, i) => marimba(t + i * 0.055, mtof(m), 0.9));
+  noise(t, 0.6, sfxBus, 'highpass', 9000, 0.06).g.connect(revSend);
+}
+function bonk(t) {
+  const g = gainTo(sfxBus); env(g, t, 0.003, 0.5, 0.35);
+  const o = osc('sine', 340, t, 0.4, g); o.frequency.exponentialRampToValueAtTime(70, t + 0.3);
+  noise(t, 0.12, sfxBus, 'lowpass', 900, 0.4);
+  const g2 = gainTo(sfxBus, revSend); env(g2, t + 0.06, 0.01, 0.09, 0.45);
+  const w = osc('square', 420, t + 0.06, 0.5, g2); w.frequency.exponentialRampToValueAtTime(150, t + 0.5);
+}
+function ding(t) { const g = gainTo(sfxBus, revSend); env(g, t, 0.002, 0.05, 0.35); osc('sine', 1760, t, 0.4, g); osc('sine', 2640, t, 0.2, g); }
+function sting(t) {
+  [74, 70, 67, 62, 55].forEach((m, i) => { marimba(t + i * 0.12, mtof(m), 1); });
+  bass(t + 0.6, mtof(31), 1.2, 1.2); crash(t + 0.6, 0.8);
+}
+
+/* --- the song: original groove in G, I-iii-IV-V, 3-3-2 marimba */
+const CHORDS = [ { root: 43, tones: [0, 4, 7, 11] },   // Gmaj7
+                 { root: 47, tones: [0, 3, 7, 10] },   // Bm7
+                 { root: 48, tones: [0, 4, 7, 11] },   // Cmaj7
+                 { root: 50, tones: [0, 4, 7, 14] } ]; // Dadd9
+const MARIMBA_STEPS = [0, 3, 6, 8, 11, 14];
+const MARIMBA_IDX = [[0, 2, 3, 1, 2, 4], [2, 0, 1, 3, 1, 2]];
+// lead melody, 4 bars of 16 steps: [step, midi, length in steps]
+const MELODY = [
+  [0,74,2],[3,71,1],[4,74,2],[6,76,2],[10,74,2],[12,71,2],[14,69,2],
+  [16,71,3],[19,74,1],[20,78,4],[26,76,2],[28,74,4],
+  [32,76,2],[35,79,1],[36,76,2],[38,74,2],[40,71,2],[42,72,2],[44,76,4],
+  [48,78,2],[50,76,2],[52,74,2],[54,69,2],[56,74,3],[59,76,1],[60,78,2],[62,81,2]];
+const MEL_AT = new Map(MELODY.map(m => [m[0], m]));
+
+function musicStep(step, t, sd, lvl) {
+  const s16 = step % 16, bar = Math.floor(step / 16) % 4, s64 = step % 64, ch = CHORDS[bar];
+  // drums
+  if (s16 === 0 || s16 === 8) kick(t, lvl === 0 ? 0.7 : 1);
+  if (lvl >= 2 && s16 === 10) kick(t, 0.55);
+  if (lvl >= 4 && (s16 === 6 || s16 === 14)) kick(t, 0.5);
+  if (lvl >= 1 && (s16 === 4 || s16 === 12)) clap(t, 1);
+  if (lvl >= 1 && s16 % 4 === 2) hat(t, 1, lvl >= 4 && s16 === 14);
+  if (lvl >= 3 ? true : (lvl >= 0 && s16 % 2 === 1)) shaker(t, s16 % 4 === 0 ? 1 : 0.6);
+  if (lvl >= 3 && [0, 3, 6, 10, 12].includes(s16)) clave(t, 2900, 0.6);
+  // marimba, 3-3-2
+  const mi = MARIMBA_STEPS.indexOf(s16);
+  if (mi >= 0) {
+    const pat = MARIMBA_IDX[bar % 2], k = pat[mi];
+    const m = ch.root + 24 + (k >= 4 ? 12 : ch.tones[k]);
+    marimba(t, mtof(m), mi === 0 ? 1 : 0.75);
+    if (lvl >= 2) marimba(t, mtof(m + 12), 0.25);
+  }
+  if (lvl >= 4 && s16 % 2 === 1 && mi < 0) marimba(t, mtof(ch.root + 36 + ch.tones[(s16 >> 1) % 4]), 0.35);
+  // bass
+  if (s16 === 0) bass(t, mtof(ch.root), sd * 3);
+  if (s16 === 6) bass(t, mtof(ch.root + 7), sd * 2, 0.8);
+  if (s16 === 10) bass(t, mtof(ch.root + 12), sd * 2, 0.8);
+  if (s16 === 14) bass(t, mtof(CHORDS[(bar + 1) % 4].root - 1), sd * 2, 0.7);
+  // pad on every bar at low levels
+  if (s16 === 0 && lvl <= 1) pad(t, ch.tones.slice(0, 3).map(x => ch.root + 24 + x), sd * 16, 1);
+  // lead
+  if (lvl >= 2) { const m = MEL_AT.get(s64); if (m) { lead(t, mtof(m[1]), sd * m[2] * 0.95); if (lvl >= 3) lead(t, mtof(m[1] + 12), sd * m[2] * 0.9, 0.45); } }
+  // log-drum fill at the end of the 4-bar loop
+  if (lvl >= 2 && bar === 3 && s16 >= 12) logdrum(t, mtof(36 + [7, 5, 3, 0][s16 - 12]), 0.9);
+}
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+const ACC = 780, GRAV = 620, VMAX = 320, DRAG = 1.3;    // nm/s^2, nm/s: game feel, not biology
+let state = 'title';
+let player = { a: 300, v: 0 };
+let holding = false, keyHold = false, ptrHold = false;
+let score = 0, lives = 3, best = readBest(), topBpm = 90, tightest = 25;
+const LEVEL_GOAL = 5;           // strikes survived to clear the level (Lucas, 11 Dec)
+let mode = 'level';             // 'level' or 'endless'
+let cleared = false;            // the level run ended in a clear
+let cur = null;                 // the cycle on screen: plan + start time
+let prevTarget = null;
+let inWindow = false, lastDing = 0;
+let lastStrike = null;          // {T, ok, practice, x, y}
+let T = 0;                      // game clock (s), stops on pause
+let lastBeatAudio = 0;
+let ripple = null;              // {from, to, T}
+let shake = 0;
+const pops = [], parts = [];
+const events = [];
+const sched = { cycleNum: 0, beatInCycle: 0, plan: null, step: 0, next: 0, timer: null };
+
+function pickTarget(win) {
+  const lamNow = lattice(player.a).lam;
+  for (let i = 0; i < 60; i++) {
+    const l = lerp(LAM_T_MIN, LAM_T_MAX, Math.random());
+    if (prevTarget !== null && Math.abs(l - prevTarget) < 45) continue;
+    if (Math.abs(l - lamNow) < 2.2 * win) continue;
+    return l;
+  }
+  return lerp(LAM_T_MIN, LAM_T_MAX, Math.random());
+}
+function planCycle(k) {
+  if (k < 2) { const p = { k, practice: true, bpm: 90, beats: 8, win: 25 }; p.target = pickTarget(p.win); return p; }
+  const n = score;                                     // the ramp follows strikes survived
+  const bpm = Math.min(196, 90 + 8 * Math.floor(n / 3));
+  const beats = bpm >= 160 ? 4 : bpm >= 130 ? 6 : 8;
+  const win = Math.max(10, 25 - n);
+  const p = { k, practice: false, bpm, beats, win }; p.target = pickTarget(win); return p;
+}
+const cyclesBeats = bpm => bpm >= 160 ? 4 : bpm >= 130 ? 6 : 8;
+const musicLevel = p => p.practice ? 0 : p.bpm < 106 ? 1 : p.bpm < 130 ? 2 : p.bpm < 160 ? 3 : 4;
+
+function scheduler() {
+  if (state !== 'playing') return;
+  while (sched.next < AC.currentTime + 0.12) {
+    const t = sched.next, step = sched.step;
+    if (step % 4 === 0) {
+      if (sched.beatInCycle === 0) {
+        processEvents(AC.currentTime + 0.001);           // settle the last strike first
+        if (state !== 'playing') return;
+        sched.plan = planCycle(sched.cycleNum);
+        prevTarget = sched.plan.target;
+      }
+      const p = sched.plan, b = sched.beatInCycle, bd = 60 / p.bpm, toStrike = p.beats - 1 - b;
+      events.push({ t, beat: b, plan: p, beatDur: bd });
+      if (b === 0) { crash(t, 0.7); whoosh(t); }
+      if (toStrike >= 1 && toStrike <= 3) tick(t, 3 - toStrike);
+      if (toStrike === 1) windup(t, bd, p.practice ? 0.4 : 1);
+      if (toStrike === 0) screech(t, p.practice ? 0.35 : 1);
+      sched.beatInCycle++;
+      if (sched.beatInCycle >= p.beats) { sched.beatInCycle = 0; sched.cycleNum++; }
+    }
+    const sd = 60 / sched.plan.bpm / 4;
+    musicStep(step, t, sd, musicLevel(sched.plan));
+    sched.step++; sched.next += sd;
+  }
+}
+
+function processEvents(now) {
+  while (events.length && events[0].t <= now) {
+    const ev = events.shift();
+    lastBeatAudio = ev.t;
+    if (ev.beat === 0) startCycle(ev);
+    const toStrike = ev.plan.beats - 1 - ev.beat;
+    if (toStrike >= 1 && toStrike <= 3) pop(String(toStrike), { slot: 'result', y: 168, size: 72, color: '#fff', dur: Math.min(0.5, ev.beatDur * 0.9) });
+    if (toStrike === 0) resolveStrike(ev);
+    if (state !== 'playing') return;
+  }
+}
+
+function startCycle(ev) {
+  const fromCol = cur ? colA(aForLambda(cur.plan.target)) : [40, 120, 70];
+  cur = { plan: ev.plan, t0: ev.t, beatDur: ev.beatDur, diveFrom: null };
+  ripple = { from: fromCol, to: colA(aForLambda(ev.plan.target)), T };
+  const bd = Math.min(1.4, ev.beatDur * (ev.plan.beats - 2.5));
+  if (ev.plan.practice) pop(ev.plan.k === 0 ? 'MATCH THE LEAF!' : 'ONE MORE PRACTICE', { slot: 'banner', y: 70, size: 36, color: '#ffd447', dur: bd });
+  else if (ev.plan.k === 2) pop('THE HAWK IS HUNTING', { slot: 'banner', y: 70, size: 36, color: '#ff4f6d', dur: bd });
+  else if (ev.plan.bpm > (sched.lastBpm || 90)) pop(ev.plan.beats < cyclesBeats(sched.lastBpm) ? 'LESS TIME!' : 'FASTER!', { slot: 'banner', y: 70, size: 42, color: '#ff4f6d', dur: bd, rot: -0.06 });
+  sched.lastBpm = ev.plan.bpm;
+}
+
+function resolveStrike(ev) {
+  const L = lattice(player.a), miss = L.lam - ev.plan.target, ok = Math.abs(miss) <= ev.plan.win;
+  const head = chamHead();
+  lastStrike = { T, ok, practice: ev.plan.practice, x: head.x, y: head.y };
+  shake = ok ? 4 : 16;
+  const missTxt = `${Math.abs(miss).toFixed(0)} nm too ${miss > 0 ? 'red' : 'blue'}`;
+  const now = AC.currentTime;
+  for (let i = pops.length - 1; i >= 0; i--) if (['result', 'banner', 'sub', 'sub2'].includes(pops[i].slot)) pops.splice(i, 1);
+  const rd = Math.max(0.6, Math.min(0.9, ev.beatDur * 2));
+  if (ok) {
+    jingle(now);
+    pop('HIDDEN!', { slot: 'result', y: 168, size: 66, color: '#ffd447', dur: rd, rot: -0.05 });
+    pop(`${Math.abs(miss).toFixed(0)} nm off`, { slot: 'sub', y: 220, size: 22, color: '#efe9ff', dur: rd });
+    burst(head.x, head.y, 26, colA(player.a), 'spark');
+    if (!ev.plan.practice) {
+      score++; tightest = Math.min(tightest, ev.plan.win);
+      if (mode === 'level' && score >= LEVEL_GOAL) { topBpm = Math.max(topBpm, ev.plan.bpm); levelCleared(); return; }
+    }
+    else pop('practice: no damage', { slot: 'sub2', y: 248, size: 16, color: '#a99cc9', dur: rd });
+  } else {
+    bonk(now);
+    pop('SPOTTED!', { slot: 'result', y: 168, size: 66, color: '#ff4f6d', dur: rd, rot: 0.05 });
+    pop(missTxt, { slot: 'sub', y: 220, size: 22, color: '#efe9ff', dur: rd });
+    burst(head.x, head.y, 18, [150, 156, 176], 'feather');
+    if (!ev.plan.practice) {
+      lives--;
+      if (lives <= 0) gameOver();
+    } else pop('practice: no damage', { slot: 'sub2', y: 248, size: 16, color: '#a99cc9', dur: rd });
+  }
+  topBpm = Math.max(topBpm, ev.plan.bpm);
+}
+
+function startGame(m) {
+  if (state === 'playing' || state === 'paused') return;   // a stray button activation must never restart a run
+  if (m === 'level' || m === 'endless') mode = m;           // no argument: replay the last mode
+  cleared = false;
+  initAudio(); AC.resume();
+  musicBus.gain.cancelScheduledValues(AC.currentTime); musicBus.gain.setValueAtTime(0.8, AC.currentTime);
+  player = { a: 300, v: 0 }; score = 0; lives = 3; topBpm = 90; tightest = 25;
+  cur = null; prevTarget = null; lastStrike = null; events.length = 0; pops.length = 0; parts.length = 0;
+  Object.assign(sched, { cycleNum: 0, beatInCycle: 0, plan: null, step: 0, next: AC.currentTime + 0.15, lastBpm: 90 });
+  state = 'playing';
+  show('titleScreen', false); show('overScreen', false); show('clearScreen', false); show('pauseScreen', false);
+  clearInterval(sched.timer); sched.timer = setInterval(scheduler, 25); scheduler();
+}
+function stopRun() {
+  state = 'over';
+  clearInterval(sched.timer);
+  const now = AC.currentTime;
+  musicBus.gain.cancelScheduledValues(now); musicBus.gain.setValueAtTime(musicBus.gain.value, now);
+  musicBus.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+}
+function levelCleared() {
+  stopRun(); cleared = true;
+  pop('LEVEL CLEARED!', { slot: 'banner', y: 70, size: 44, color: '#ffd447', dur: 1.3, rot: -0.04 });
+  document.getElementById('clearLives').textContent = lives;
+  document.getElementById('clearBpm').textContent = topBpm;
+  document.getElementById('clearWin').textContent = '±' + tightest;
+  setTimeout(() => { if (state === 'over') { show('clearScreen', true); document.getElementById('clearAgainBtn').focus(); } }, 1300);
+}
+function gameOver() {
+  stopRun();
+  setTimeout(() => { if (state === 'over') { musicBus.gain.setValueAtTime(0.8, AC.currentTime); sting(AC.currentTime + 0.05); } }, 320);
+  document.getElementById('overStat').textContent = mode === 'level' ? `strikes survived of ${LEVEL_GOAL}` : 'strikes survived';
+  document.getElementById('overStats').style.display = mode === 'level' ? 'none' : '';
+  if (mode === 'endless' && score > best) { best = score; try { localStorage.setItem('braggOrBeEaten.best', best); } catch (e) { /* storage blocked: keep the best for this visit only */ } }
+  document.getElementById('finalScore').textContent = score;
+  document.getElementById('finalBest').textContent = best;
+  document.getElementById('finalBpm').textContent = topBpm;
+  document.getElementById('finalWin').textContent = '±' + tightest;
+  setTimeout(() => { if (state === 'over') { show('overScreen', true); document.getElementById('againBtn').focus(); } }, 1300);
+}
+function togglePause() {
+  if (state === 'playing') { state = 'paused'; AC.suspend(); show('pauseScreen', true); }
+  else if (state === 'paused') { state = 'playing'; AC.resume(); show('pauseScreen', false); }
+}
+function show(id, on) { document.getElementById(id).classList.toggle('hidden', !on); }
+function pop(text, o) {
+  // a pop with a slot replaces the one already in that slot, so text never piles up
+  if (o && o.slot) for (let i = pops.length - 1; i >= 0; i--) if (pops[i].slot === o.slot) pops.splice(i, 1);
+  pops.push(Object.assign({ text, T, x: null, y: 120, size: 40, color: '#fff', dur: 1, rot: 0, rise: 18 }, o)); }
+function burst(x, y, n, col, kind) {
+  for (let i = 0; i < n; i++) {
+    const ang = Math.random() * Math.PI * 2, sp = 120 + Math.random() * 260;
+    parts.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 120, life: 0.7 + Math.random() * 0.6, age: 0,
+      col: kind === 'spark' ? mix(col, WHITE, Math.random() * 0.5) : mix(col, WHITE, Math.random() * 0.4),
+      size: kind === 'spark' ? 3 + Math.random() * 4 : 7 + Math.random() * 6, kind, rot: Math.random() * 6, vr: (Math.random() - .5) * 10 });
+  }
+}
+
+/* =====================================================================
+   INPUT
+   ===================================================================== */
+const stage = document.getElementById('stage');
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') {
+    e.preventDefault();
+    if (e.repeat) return;
+    const endShown = ['overScreen', 'clearScreen'].some(id => !document.getElementById(id).classList.contains('hidden'));
+    if (state === 'title') { startGame('level'); return; }
+    if (state === 'over' && endShown) { startGame(); return; }
+    keyHold = true;
+  } else if (e.code === 'KeyP' || e.code === 'Escape') { togglePause(); }
+  else if (e.code === 'KeyM') { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.85; }
+});
+window.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'ArrowUp') keyHold = false; });
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  if (state === 'playing') { ptrHold = true; stage.setPointerCapture(e.pointerId); }
+  else if (state === 'paused') togglePause();   // a tap resumes, for touch screens
+});
+['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => stage.addEventListener(ev, () => { ptrHold = false; }));
+document.getElementById('startBtn').addEventListener('click', () => startGame('level'));
+document.getElementById('endlessBtn').addEventListener('click', () => startGame('endless'));
+document.getElementById('againBtn').addEventListener('click', () => startGame());
+document.getElementById('clearAgainBtn').addEventListener('click', () => startGame('level'));
+document.getElementById('clearEndlessBtn').addEventListener('click', () => startGame('endless'));
+document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'playing') togglePause(); });
+// switching to the slides while space is held: drop the hold and pause
+window.addEventListener('blur', () => { keyHold = false; ptrHold = false; if (state === 'playing') togglePause(); });
+document.getElementById('titleBest').textContent = best ? `Endless best: ${best} strikes survived` : '';
+
+/* =====================================================================
+   MODEL CHECK: known limits and the paper's data, shown in the panel
+   ===================================================================== */
+// Teyssier et al. 2015, Fig. 1b: the FCC model's CIE 1931 colors, read by eye (+-0.02)
+const FIG_1B = [[240, 0.16, 0.08], [315, 0.18, 0.14], [340, 0.20, 0.28], [365, 0.27, 0.51],
+  [395, 0.33, 0.57], [435, 0.46, 0.45], [480, 0.59, 0.37]];
+function xyCss(x, y) {   // a chromaticity at full brightness, for a swatch
+  return css(xyzToRgb([x / y, 1, (1 - x - y) / y]).map(v => Math.round(255 * srgb(v))));
+}
+function runModelCheck() {
+  // 1. Along any direction, lambda/(n_eff a) lies between the zone's W point (2/sqrt5)
+  //    and its L point (2/sqrt3). 2. The median rises with a, so every leaf has one match.
+  const rMin = DIR_RATIO[0], rMax = DIR_RATIO[DIR_RATIO.length - 1];
+  const W = 2 / Math.sqrt(5), Lp = 2 / Math.sqrt(3);
+  let rises = true;
+  for (let a = A_MIN; a < A_MAX; a += 0.5) if (lattice(a + 0.5).lam <= lattice(a).lam) rises = false;
+  const rows = [
+    [rMin >= W - 0.005 && rMin < W + 0.01, `Shortest λ/(<i>n</i><sub>eff</sub><i>a</i>) = ${rMin.toFixed(4)}, W point 2/√5 = ${W.toFixed(4)}`],
+    [rMax <= Lp + 1e-9 && rMax > Lp - 0.005, `Longest λ/(<i>n</i><sub>eff</sub><i>a</i>) = ${rMax.toFixed(4)}, L point 2/√3 = ${Lp.toFixed(4)}`],
+    [rises, `Median λ rises with <i>a</i> from ${A_MIN} to ${A_MAX} nm`]];
+  document.getElementById('checkLimits').innerHTML = rows.map(([ok, t]) =>
+    `<tr><td>${t}</td><td class="${ok ? 'pass' : 'fail'}">${ok ? 'PASS' : 'FAIL'}</td></tr>`).join('');
+  document.querySelector('#checkFig tbody').innerHTML = FIG_1B.map(([a, px, py]) => {
+    const [X, Y, Z] = specXYZ(spectrum(lattice(a))), x = X / (X + Y + Z), y = Y / (X + Y + Z);
+    return `<tr><td>${a}</td><td><span class="sw" style="background:${xyCss(px, py)}"></span>(${px.toFixed(2)}, ${py.toFixed(2)})</td>` +
+      `<td><span class="sw" style="background:${xyCss(x, y)}"></span>(${x.toFixed(2)}, ${y.toFixed(2)})</td><td>${Math.hypot(x - px, y - py).toFixed(3)}</td></tr>`;
+  }).join('');
+}
+runModelCheck();
+
+/* =====================================================================
+   RENDERING
+   ===================================================================== */
+const cvs = document.getElementById('game'), ctx = cvs.getContext('2d');
+const bg = document.createElement('canvas');
+let VW = 1000, VH = 720, SCALE = 1, DPR = 1;
+let CHAM = { x: 400, y: 520, s: 1.2 };
+
+function resize() {
+  const r = cvs.getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  cvs.width = Math.max(2, Math.round(r.width * DPR)); cvs.height = Math.max(2, Math.round(r.height * DPR));
+  SCALE = cvs.height / VH; VW = cvs.width / SCALE;
+  // shrink the chameleon on narrow stages so the reticle stays clear of the gauge
+  const s = clamp((VW - 110) / 560, 0.75, 1.25);
+  CHAM = { x: Math.min(VW * 0.42, VW - 110 - 250 * s), y: VH * 0.76, s };
+  CHAM.x = Math.max(CHAM.x, 215 * s);
+  buildBackground();
+  sizePlots();
+}
+
+// a seeded random, so the background looks the same on every resize
+function rng(seed) { return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+
+function buildBackground() {
+  bg.width = cvs.width; bg.height = cvs.height;
+  const b = bg.getContext('2d'); b.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  const g = b.createLinearGradient(0, 0, 0, VH * 0.5);
+  g.addColorStop(0, '#140a2c'); g.addColorStop(0.5, '#3a1561'); g.addColorStop(0.85, '#9a2f6e'); g.addColorStop(1, '#ff8a5c');
+  b.fillStyle = g; b.fillRect(0, 0, VW, VH);
+  const sx = VW * 0.74, sy = VH * 0.40;
+  const rg = b.createRadialGradient(sx, sy, 10, sx, sy, VH * 0.5);
+  rg.addColorStop(0, 'rgba(255,200,130,.75)'); rg.addColorStop(0.25, 'rgba(255,120,110,.25)'); rg.addColorStop(1, 'rgba(255,120,110,0)');
+  b.fillStyle = rg; b.fillRect(0, 0, VW, VH);
+  b.fillStyle = '#ffd9a0'; b.beginPath(); b.arc(sx, sy, 46, 0, Math.PI * 2); b.fill();
+  // stars
+  const R = rng(7); b.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 70; i++) { const x = R() * VW, y = R() * VH * 0.25; b.globalAlpha = 0.2 + R() * 0.6; b.fillRect(x, y, 1.6, 1.6); }
+  b.globalAlpha = 1;
+  // far canopy with baobabs, then nearer canopy
+  canopy(b, VH * 0.39, 70, '#4a1a5e', 3);
+  const R2 = rng(11);
+  [0.1, 0.26, 0.58, 0.9].forEach(fx => baobab(b, fx * VW + (R2() - 0.5) * 40, VH * 0.40, 0.8 + R2() * 0.5, '#3b1450'));
+  canopy(b, VH * 0.43, 46, '#2b0f45', 9);
+}
+function canopy(b, base, amp, color, seed) {
+  b.fillStyle = color; b.beginPath(); b.moveTo(0, VH);
+  for (let x = 0; x <= VW + 10; x += 6) {
+    const y = base - amp * (0.45 + 0.22 * Math.sin(x * 0.011 + seed) + 0.16 * Math.sin(x * 0.031 + seed * 2) + 0.1 * Math.sin(x * 0.087 + seed * 3) + 0.07 * Math.abs(Math.sin(x * 0.2 + seed)));
+    b.lineTo(x, y);
+  }
+  b.lineTo(VW + 10, VH); b.closePath(); b.fill();
+}
+function baobab(b, x, base, s, color) {
+  b.fillStyle = color; b.strokeStyle = color; b.lineCap = 'round';
+  const h = 150 * s, w = 34 * s;
+  b.beginPath(); b.moveTo(x - w * 0.8, base); b.quadraticCurveTo(x - w * 0.55, base - h * 0.5, x - w * 0.42, base - h);
+  b.lineTo(x + w * 0.42, base - h); b.quadraticCurveTo(x + w * 0.55, base - h * 0.5, x + w * 0.8, base); b.fill();
+  const R = rng(Math.round(x));
+  for (let i = 0; i < 7; i++) {
+    const ang = -Math.PI / 2 + (i - 3) * 0.32 + (R() - 0.5) * 0.2, len = (22 + R() * 26) * s;
+    const x0 = x + (i - 3) * w * 0.12, y0 = base - h + 2;
+    b.lineWidth = 5 * s; b.beginPath(); b.moveTo(x0, y0); b.lineTo(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len); b.stroke();
+    b.beginPath(); b.arc(x0 + Math.cos(ang) * len, y0 + Math.sin(ang) * len, 6 * s, 0, Math.PI * 2); b.fill();
+  }
+}
+
+// --- the giant leaf (the target color) as a ground plane
+function leafPath() {
+  const p = new Path2D(), top = VH * 0.47;
+  p.moveTo(-40, top + 30);
+  p.bezierCurveTo(VW * 0.22, top - 40, VW * 0.78, top - 40, VW + 40, top + 30);
+  p.lineTo(VW + 40, VH + 40); p.lineTo(-40, VH + 40); p.closePath();
+  return p;
+}
+function drawLeaf(col) {
+  const P = leafPath(), top = VH * 0.47;
+  const g = ctx.createLinearGradient(0, top - 20, 0, VH);
+  g.addColorStop(0, css(mix(col, WHITE, 0.18))); g.addColorStop(0.35, css(col)); g.addColorStop(1, css(mix(col, INKC, 0.45)));
+  ctx.fillStyle = g; ctx.fill(P);
+  // veins converge on a vanishing point behind the horizon
+  ctx.save(); ctx.clip(P);
+  const vx = VW * 0.5, vy = top - 120;
+  ctx.strokeStyle = css(mix(col, INKC, 0.3), 0.55); ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(vx, vy); ctx.quadraticCurveTo(vx + 30, VH * 0.75, vx - 20, VH + 20); ctx.stroke();
+  ctx.lineWidth = 3.2; ctx.strokeStyle = css(mix(col, INKC, 0.25), 0.4);
+  for (let i = 1; i <= 7; i++) {
+    for (const side of [-1, 1]) {
+      const y0 = top + 10 + i * i * 6.2, x0 = vx + 22 * (y0 - top) / (VH - top) * side * 0.2;
+      ctx.beginPath(); ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x0 + side * (60 + i * 50), y0 - 8, x0 + side * (140 + i * 95), y0 - 30 + i * 3);
+      ctx.stroke();
+    }
+  }
+  // sheen
+  const sh = ctx.createRadialGradient(VW * 0.35, top + 40, 10, VW * 0.35, top + 40, VW * 0.45);
+  sh.addColorStop(0, 'rgba(255,255,255,.16)'); sh.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sh; ctx.fillRect(0, top - 40, VW, VH);
+  ctx.restore();
+  ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke(P);
+}
+
+// --- chameleon, local coordinates: feet at y = 0, facing right
+const BACK = [[-95, -70], [-80, -140], [20, -150], [60, -110]];
+const bez = (P, t) => { const u = 1 - t; return [0, 1].map(k => u * u * u * P[0][k] + 3 * u * u * t * P[1][k] + 3 * u * t * t * P[2][k] + t * t * t * P[3][k]); };
+const BODY = new Path2D();
+BODY.moveTo(-95, -70); BODY.bezierCurveTo(-80, -140, 20, -150, 60, -110);
+BODY.lineTo(74, -132); BODY.quadraticCurveTo(116, -124, 140, -88); BODY.quadraticCurveTo(148, -76, 138, -68);
+BODY.quadraticCurveTo(110, -50, 80, -56); BODY.quadraticCurveTo(62, -50, 50, -46);
+BODY.bezierCurveTo(28, -26, -40, -22, -80, -38); BODY.quadraticCurveTo(-102, -50, -95, -70); BODY.closePath();
+const CREST = new Path2D();
+for (let t = 0.1; t < 0.92; t += 0.07) {
+  const p = bez(BACK, t), q = bez(BACK, t + 0.035), r = bez(BACK, t + 0.07);
+  const nx = -(r[1] - p[1]), ny = r[0] - p[0], nl = Math.hypot(nx, ny) || 1, h = 9 - Math.abs(t - 0.5) * 6;
+  CREST.moveTo(p[0], p[1]); CREST.lineTo(q[0] + nx / nl * -h, q[1] + ny / nl * -h); CREST.lineTo(r[0], r[1]);
+}
+function chamHead() { return { x: CHAM.x + 100 * CHAM.s, y: CHAM.y - 100 * CHAM.s }; }
+
+function drawChameleon(col, hid, holdAmt, pulse, look, dazed) {
+  const S = CHAM.s, puff = 1 + 0.045 * holdAmt, squash = 1 - 0.035 * pulse;
+  ctx.save(); ctx.translate(CHAM.x, CHAM.y);
+  // shadow
+  ctx.fillStyle = 'rgba(12,6,24,.28)'; ctx.beginPath(); ctx.ellipse(10 * S, 4, 165 * S, 18 * S, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.scale(S * puff, S * squash * puff);
+  const outA = 1 - 0.78 * hid, dark = mix(col, INKC, 0.28), light = mix(col, WHITE, 0.35);
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  // tail: a shrinking spiral, drawn as discs
+  const tail = [];
+  for (let u = 0; u <= Math.PI * 3.3; u += 0.07) {
+    const ang = -1.29 - u, r = 88 * Math.exp(-0.2 * u);
+    tail.push([-120 + Math.cos(ang) * r, 30 + Math.sin(ang) * r - 8, lerp(19, 4.5, u / (Math.PI * 3.3))]);
+  }
+  ctx.fillStyle = css(INKC, outA); tail.forEach(([x, y, w]) => { ctx.beginPath(); ctx.arc(x, y, w + 3, 0, Math.PI * 2); ctx.fill(); });
+  tail.forEach(([x, y, w], i) => { ctx.fillStyle = css(i % 9 < 4 ? dark : col); ctx.beginPath(); ctx.arc(x, y, w, 0, Math.PI * 2); ctx.fill(); });
+  // far legs
+  const leg = (pts, c) => {
+    ctx.strokeStyle = css(INKC, outA); ctx.lineWidth = 19; poly(pts); ctx.stroke();
+    ctx.strokeStyle = css(c); ctx.lineWidth = 13; poly(pts); ctx.stroke();
+    const f = pts[pts.length - 1];
+    ctx.fillStyle = css(c); ctx.strokeStyle = css(INKC, outA); ctx.lineWidth = 3;
+    for (const dx of [-8, 8]) { ctx.beginPath(); ctx.ellipse(f[0] + dx, f[1] - 2, 8, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  };
+  leg([[-30, -40], [-12, -18], [-26, -2]], dark);
+  leg([[58, -48], [80, -22], [72, -2]], dark);
+  // body
+  const g = ctx.createLinearGradient(0, -150, 0, -25);
+  g.addColorStop(0, css(light)); g.addColorStop(0.55, css(col)); g.addColorStop(1, css(dark));
+  ctx.fillStyle = g; ctx.fill(BODY);
+  ctx.fillStyle = css(col); ctx.fill(CREST);
+  // the lattice shows through the skin
+  ctx.save(); ctx.clip(BODY);
+  const sp = 6.5 + (player.a - A_MIN) / (A_MAX - A_MIN) * 9;
+  ctx.fillStyle = css(mix(col, WHITE, 0.7), 0.28);
+  for (let row = 0, y = -165; y < -15; y += sp * 0.866, row++)
+    for (let x = -110 + (row % 2) * sp / 2; x < 155; x += sp) { ctx.beginPath(); ctx.arc(x, y, 1.5, 0, Math.PI * 2); ctx.fill(); }
+  // lateral stripe and belly
+  ctx.strokeStyle = css(mix(col, WHITE, 0.55), 0.9); ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(-88, -58); ctx.bezierCurveTo(-40, -70, 10, -72, 56, -64); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = css(INKC, outA); ctx.lineWidth = 5; ctx.stroke(BODY); ctx.lineWidth = 3.5; ctx.stroke(CREST);
+  // casque line and mouth
+  ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(70, -122); ctx.quadraticCurveTo(100, -116, 118, -96); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(139, -72); ctx.quadraticCurveTo(116, -62, 92, -66); ctx.stroke();
+  // near legs
+  leg([[-58, -44], [-82, -20], [-66, -2]], col);
+  leg([[32, -46], [52, -22], [42, -2]], col);
+  // eye turret
+  const ex = 98, ey = -98;
+  ctx.fillStyle = css(col); ctx.beginPath(); ctx.arc(ex, ey, 18, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = css(INKC, outA); ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = css(dark); ctx.lineWidth = 2;
+  for (const r of [13, 8.5]) { ctx.beginPath(); ctx.arc(ex, ey, r, 0, Math.PI * 2); ctx.stroke(); }
+  if (dazed) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(ex - 6, ey - 6); ctx.lineTo(ex + 6, ey + 6); ctx.moveTo(ex + 6, ey - 6); ctx.lineTo(ex - 6, ey + 6); ctx.stroke();
+  } else {
+    const px = ex + Math.cos(look) * 7, py = ey + Math.sin(look) * 7;
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(px, py, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px - 1.8, py - 2, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function poly(pts) { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); }
+
+// --- the TEM magnifier: the signature view of the lattice
+function drawMagnifier(col, holdAmt) {
+  const R = 84, mx = Math.min(CHAM.x + 310, VW - 220), my = VH * 0.33;
+  const fx = CHAM.x + 15 * CHAM.s, fy = CHAM.y - 112 * CHAM.s;
+  ctx.save();
+  ctx.setLineDash([6, 7]); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(mx - R * 0.75, my + R * 0.6); ctx.lineTo(fx, fy); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fx, fy, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(mx, my, R, 0, Math.PI * 2);
+  ctx.fillStyle = '#120a22'; ctx.fill();
+  ctx.save(); ctx.clip();
+  const glow = ctx.createRadialGradient(mx, my, 5, mx, my, R);
+  glow.addColorStop(0, css(col, 0.55)); glow.addColorStop(1, css(col, 0.12));
+  ctx.fillStyle = glow; ctx.fillRect(mx - R, my - R, 2 * R, 2 * R);
+  // px per nm: 0.15, so a 127 nm crystal is 19 px
+  const k = 0.15, s = (player.a / Math.SQRT2) * k, rr = D_CRYSTAL * k / 2;
+  const wob = T * 1.3;
+  for (let row = -6; row <= 6; row++) {
+    for (let c = -7; c <= 7; c++) {
+      const x = mx + (c + (row & 1) * 0.5) * s + Math.sin(wob + row * 1.7 + c) * 0.8;
+      const y = my + row * s * 0.866 + Math.cos(wob + c * 1.3 + row) * 0.8;
+      if (Math.hypot(x - mx, y - my) > R + rr) continue;
+      const gg = ctx.createRadialGradient(x - rr * 0.35, y - rr * 0.35, 1, x, y, rr);
+      gg.addColorStop(0, '#ffffff'); gg.addColorStop(0.6, '#d9d6e8'); gg.addColorStop(1, '#8f8aa8');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // scale bar 200 nm
+  ctx.fillStyle = '#fff'; ctx.fillRect(mx - 200 * k / 2, my + R - 22, 200 * k, 4);
+  ctx.font = '700 11px "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('200 nm', mx, my + R - 27);
+  ctx.restore();
+  ctx.lineWidth = 7; ctx.strokeStyle = INK; ctx.beginPath(); ctx.arc(mx, my, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#ffd447'; ctx.stroke();
+  // label tab
+  ctx.font = '12px Bungee, Impact, sans-serif'; ctx.textAlign = 'center';
+  const label = 'GUANINE LATTICE', lw = ctx.measureText(label).width + 18;
+  ctx.fillStyle = '#ffd447'; roundRect(mx - lw / 2, my - R - 14, lw, 22, 7); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.fillStyle = INK; ctx.fillText(label, mx, my - R + 2);
+  ctx.font = '700 13px "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.fillStyle = '#fff';
+  ctx.fillText(`s = ${(player.a / Math.SQRT2).toFixed(0)} nm`, mx, my + R + 20);
+  if (holdAmt > 0.05) { ctx.globalAlpha = holdAmt; ctx.fillStyle = '#ffd447'; ctx.fillText('swelling ↔', mx, my + R + 38); }
+  ctx.restore();
+}
+function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+// --- the harrier-hawk (Polyboroides radiatus), Madagascar's chameleon hunter
+const bird = { x: -120, y: 80, face: 1, flap: 0, tuck: 0 };
+function drawBird(alpha, talons, mark) {
+  const { x, y, face } = bird, s = bird.scale || 1;
+  ctx.save(); ctx.translate(x, y); ctx.scale(s * face, s); ctx.globalAlpha = alpha;
+  ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = INK;
+  const wing = (ang, shade) => {
+    ctx.save(); ctx.translate(4, -6); ctx.rotate(ang);
+    ctx.fillStyle = shade; ctx.beginPath();
+    ctx.moveTo(8, 0); ctx.lineTo(-8, -64); ctx.lineTo(-30, -60); ctx.lineTo(-44, -40); ctx.lineTo(-24, -2); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1b1726'; ctx.beginPath(); ctx.moveTo(-8, -64); ctx.lineTo(-30, -60); ctx.lineTo(-24, -44); ctx.lineTo(-10, -48); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  };
+  const fl = lerp(Math.sin(bird.flap) * 0.85, 1.25, bird.tuck);
+  wing(fl * 0.9 + 0.25, '#6f7489');
+  // tail with black and white bands
+  ctx.fillStyle = '#e7e4ee'; ctx.beginPath(); ctx.moveTo(-30, -6); ctx.lineTo(-80, -18); ctx.lineTo(-84, 12); ctx.lineTo(-30, 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#1b1726'; ctx.fillRect(-72, -15, 9, 25); ctx.fillRect(-52, -10, 7, 18);
+  // body
+  ctx.fillStyle = '#9aa0b4'; ctx.beginPath(); ctx.ellipse(0, 0, 42, 20, -0.08, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 40, 18, -0.08, 0, Math.PI * 2); ctx.clip();
+  ctx.strokeStyle = 'rgba(27,23,38,.55)'; ctx.lineWidth = 2.5;
+  for (let i = -30; i < 40; i += 8) { ctx.beginPath(); ctx.moveTo(i, 6); ctx.lineTo(i + 6, 20); ctx.stroke(); }
+  ctx.restore();
+  // legs
+  ctx.strokeStyle = '#ffcf3a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  const lx = talons ? 36 : 8, ly = talons ? 34 : 22;
+  ctx.beginPath(); ctx.moveTo(6, 14); ctx.lineTo(lx, ly); ctx.moveTo(-6, 14); ctx.lineTo(lx - 10, ly + 2); ctx.stroke();
+  if (talons) { ctx.strokeStyle = INK; ctx.lineWidth = 3; for (const [cx, cy] of [[lx, ly], [lx - 10, ly + 2]]) { ctx.beginPath(); ctx.arc(cx + 4, cy, 6, Math.PI * 0.6, Math.PI * 1.7, true); ctx.stroke(); } }
+  // head with the bare yellow face
+  ctx.strokeStyle = INK; ctx.lineWidth = 4;
+  ctx.fillStyle = '#a6acbf'; ctx.beginPath(); ctx.arc(38, -12, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffcf3a'; ctx.beginPath(); ctx.ellipse(45, -12, 9, 8, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2a0b0b'; ctx.beginPath(); ctx.arc(46, -14, 3.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(45, -15.3, 1.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1b1726'; ctx.beginPath(); ctx.moveTo(51, -16); ctx.quadraticCurveTo(64, -14, 61, -2); ctx.lineTo(56, -6); ctx.lineTo(51, -6); ctx.closePath(); ctx.fill();
+  // crest feathers
+  ctx.fillStyle = '#7d8296'; ctx.beginPath(); ctx.moveTo(26, -20); ctx.lineTo(14, -30); ctx.lineTo(30, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
+  wing(fl - 0.05, '#8a8fa4');
+  ctx.restore();
+  if (mark) {
+    ctx.save(); ctx.font = `${Math.round(34 * s)}px Bungee, Impact, sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.fillStyle = mark === '!' ? '#ff4f6d' : '#ffd447'; ctx.globalAlpha = alpha;
+    ctx.strokeText(mark, x, y - 62 * s); ctx.fillText(mark, x, y - 62 * s); ctx.restore();
+  }
+}
+
+function updateBird(dt, p, plan) {
+  const head = chamHead();
+  const circle = () => ({ x: VW * 0.55 + Math.cos(T * 0.9) * VW * 0.3, y: VH * 0.15 + Math.sin(T * 1.8) * 34 });
+  const hover = { x: CHAM.x + 90, y: VH * 0.13 };
+  let mark = null, talons = false, follow = 3.5, want = circle(), tuck = 0, scale = 0.62;
+  const B = plan ? plan.beats : 8;
+  const exitDur = cur ? Math.min(0.75, 1.6 * cur.beatDur) : 0.75;
+  if (lastStrike && T - lastStrike.T < exitDur) {
+    const u = (T - lastStrike.T) / exitDur, e = easeOut(u);
+    const dir = lastStrike.ok ? [1, -0.85] : [-0.7, -1];
+    bird.x = lastStrike.x + dir[0] * 620 * e; bird.y = lastStrike.y + dir[1] * 520 * e;
+    bird.face = dir[0] > 0 ? 1 : -1; bird.flap += dt * 22; bird.tuck = 0; bird.scale = lerp(1.1, 0.7, e);
+    if (cur) cur.diveFrom = null;
+    return { mark: lastStrike.ok ? '?' : null, talons: false };
+  }
+  if (state === 'over' && cleared) { plan = null; }   // the hawk gave up: no more dives or hovering
+  if (plan && p >= B - 1.35 && p <= B - 0.98) {
+    if (!cur.diveFrom) cur.diveFrom = { x: bird.x, y: bird.y };
+    const u = clamp((p - (B - 1.35)) / 0.35, 0, 1), e = easeIn(u);
+    bird.x = lerp(cur.diveFrom.x, head.x - 20, e); bird.y = lerp(cur.diveFrom.y, head.y - 10, e);
+    bird.face = head.x >= cur.diveFrom.x ? 1 : -1; bird.tuck = 1; bird.scale = lerp(0.8, 1.15, e);
+    return { mark: null, talons: true };
+  }
+  if (plan && p >= B - 2.2) { want = hover; follow = 9; mark = '!'; scale = 0.8; tuck = 0.3; }
+  if (state === 'over' && cleared) { want = { x: VW + 320, y: -220 }; follow = 1.4; }   // it flies off
+  const k = 1 - Math.exp(-follow * dt), ox = bird.x;
+  bird.x = lerp(bird.x, want.x, k); bird.y = lerp(bird.y, want.y, k);
+  if (Math.abs(bird.x - ox) > 0.3) bird.face = bird.x > ox ? 1 : -1;
+  bird.flap += dt * (tuck > 0 ? 14 : 9); bird.tuck = lerp(bird.tuck, tuck, k);
+  bird.scale = lerp(bird.scale || 0.62, scale, k);
+  return { mark, talons };
+}
+
+// --- HUD pieces
+function drawGauge(lamMe, plan) {
+  const x = VW - 74, top = VH * 0.11, bot = VH * 0.76, w = 28, h = bot - top;
+  const yOf = l => bot - (l - LAM_MIN) / (LAM_MAX - LAM_MIN) * h;
+  ctx.save();
+  ctx.fillStyle = 'rgba(12,6,24,.72)'; roundRect(x - 22, top - 44, w + 44, h + 112, 14); ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = '#3a2766'; ctx.stroke();
+  for (let i = 0; i < h; i += 2) { const l = LAM_MAX - i / h * (LAM_MAX - LAM_MIN); ctx.fillStyle = css(colL(l)); ctx.fillRect(x, top + i, w, 2.5); }
+  ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeRect(x, top, w, h);
+  // real chameleon range
+  ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 8, yOf(LAM_T_MIN)); ctx.lineTo(x - 12, yOf(LAM_T_MIN)); ctx.lineTo(x - 12, yOf(LAM_T_MAX)); ctx.lineTo(x - 8, yOf(LAM_T_MAX)); ctx.stroke();
+  if (plan) {
+    const y1 = yOf(plan.target + plan.win), y2 = yOf(plan.target - plan.win);
+    const inside = Math.abs(lamMe - plan.target) <= plan.win;
+    ctx.fillStyle = inside ? 'rgba(255,212,71,.45)' : 'rgba(255,255,255,.28)'; ctx.fillRect(x - 6, y1, w + 12, y2 - y1);
+    ctx.lineWidth = 3.5; ctx.strokeStyle = inside ? '#ffd447' : '#fff'; ctx.strokeRect(x - 6, y1, w + 12, y2 - y1);
+  }
+  // the player's marker
+  const my = yOf(lamMe);
+  ctx.fillStyle = css(colA(player.a)); ctx.strokeStyle = INK; ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.moveTo(x + w + 6, my); ctx.lineTo(x + w + 22, my - 11); ctx.lineTo(x + w + 22, my + 11); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillRect(x - 3, my - 2, w + 6, 4);
+  ctx.font = '13px Bungee, Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  ctx.fillText('λ (nm)', x + w / 2, top - 22);
+  ctx.font = '700 12px "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.fillStyle = '#d8cff3';
+  ctx.fillText(LAM_MAX.toFixed(0), x + w / 2, top - 6); ctx.fillText(LAM_MIN.toFixed(0), x + w / 2, bot + 17);
+  ctx.font = '15px Bungee, Impact, sans-serif'; ctx.fillStyle = '#ffd447'; ctx.fillText(lamMe.toFixed(0) + ' nm', x + w / 2, bot + 37);
+  ctx.font = '700 12px "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('a = ' + player.a.toFixed(0) + ' nm', x + w / 2, bot + 58);
+  ctx.restore();
+}
+function drawBeatTrack(p, plan) {
+  if (!plan) return;
+  const B = plan.beats, gap = 46, x0 = VW / 2 - (B - 1) * gap / 2 - 40, y = VH - 38;
+  ctx.save();
+  ctx.fillStyle = 'rgba(12,6,24,.7)'; roundRect(x0 - 30, y - 26, (B - 1) * gap + 60, 52, 26); ctx.fill();
+  for (let i = 0; i < B; i++) {
+    const x = x0 + i * gap, isStrike = i === B - 1, done = p >= i, now = p >= i && p < i + 1;
+    const r = now ? 15 : 10;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = isStrike ? (done ? '#ff4f6d' : '#5a2337') : done ? '#ffd447' : '#3a2766'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+    if (isStrike) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; for (const d of [-5, 0, 5]) { ctx.beginPath(); ctx.moveTo(x + d - 3, y - 6); ctx.lineTo(x + d + 2, y + 6); ctx.stroke(); } }
+  }
+  const px = x0 + clamp(p, 0, B - 1) * gap;
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(px, y - 22); ctx.lineTo(px - 7, y - 32); ctx.lineTo(px + 7, y - 32); ctx.closePath(); ctx.fill();
+  ctx.font = '13px Bungee, Impact, sans-serif'; ctx.textAlign = 'left'; ctx.fillStyle = '#d8cff3';
+  const label = `${plan.bpm} BPM · ±${plan.win} nm`, lx = x0 + (B - 1) * gap + 44;
+  if (lx + ctx.measureText(label).width < VW - 110) ctx.fillText(label, lx, y + 5);
+  else { ctx.textAlign = 'center'; ctx.fillText(label, x0 + (B - 1) * gap / 2, y - 44); }   // narrow stage: above the track
+  ctx.restore();
+}
+function drawHud() {
+  ctx.save();
+  ctx.textAlign = 'left'; ctx.font = '15px Bungee, Impact, sans-serif'; ctx.fillStyle = '#d8cff3'; ctx.fillText('STRIKES SURVIVED', 24, 34);
+  ctx.font = '54px Bungee, Impact, sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.strokeText(String(score), 24, 88);
+  ctx.fillStyle = '#ffd447'; ctx.fillText(String(score), 24, 88);
+  ctx.font = '700 13px "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.fillStyle = '#a99cc9';
+  ctx.fillText(mode === 'level' ? `goal ${LEVEL_GOAL} to clear` : `endless · best ${Math.max(best, score)}`, 26, 108);
+  for (let i = 0; i < 3; i++) heart(24 + i * 34, 128, i < lives);
+  if (cur && cur.plan.practice) { ctx.font = '13px Bungee, Impact, sans-serif'; ctx.fillStyle = '#ffd447'; ctx.fillText(`PRACTICE ${cur.plan.k + 1}/2`, 24, 172); }
+  ctx.restore();
+}
+function heart(x, y, full) {
+  ctx.save(); ctx.translate(x + 13, y + 12);
+  ctx.beginPath(); ctx.moveTo(0, 9); ctx.bezierCurveTo(-16, -2, -9, -14, 0, -6); ctx.bezierCurveTo(9, -14, 16, -2, 0, 9); ctx.closePath();
+  ctx.fillStyle = full ? '#ff4f6d' : '#3a2766'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke(); ctx.restore();
+}
+
+// ambient life
+const pollen = Array.from({ length: 46 }, (_, i) => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2, sp: 0.2 + Math.random() * 0.6, ph: Math.random() * 6 }));
+function drawAmbient(pulse) {
+  ctx.save();
+  // sky lattice that pulses on the beat
+  ctx.fillStyle = `rgba(255,255,255,${0.035 + 0.06 * pulse})`;
+  const sp = 38;
+  for (let row = 0, y = 12; y < VH * 0.36; y += sp * 0.866, row++)
+    for (let x = (row & 1) * sp / 2; x < VW; x += sp) { ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill(); }
+  // light shafts
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const x = VW * (0.55 + i * 0.16) + Math.sin(T * 0.3 + i) * 30;
+    ctx.fillStyle = `rgba(255,190,140,${0.035 + 0.015 * Math.sin(T * 0.7 + i)})`;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + 60, 0); ctx.lineTo(x - 180, VH); ctx.lineTo(x - 320, VH); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const p of pollen) {
+    const x = ((p.x * VW + T * 12 * p.sp + Math.sin(T + p.ph) * 14) % VW + VW) % VW;
+    const y = ((p.y * VH - T * 8 * p.sp) % VH + VH) % VH;
+    ctx.fillStyle = `rgba(255,226,150,${0.35 + 0.3 * Math.sin(T * 2 + p.ph)})`; ctx.beginPath(); ctx.arc(x, y, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawVines(pulse) {
+  ctx.save(); ctx.lineCap = 'round';
+  const vines = [[0.04, 0.34], [0.12, 0.22], [0.86, 0.18], [0.95, 0.30]];
+  vines.forEach(([fx, len], i) => {
+    const x0 = fx * VW, sway = Math.sin(T * 1.1 + i) * 10 + pulse * 4 * (i % 2 ? 1 : -1);
+    ctx.strokeStyle = '#0d2a2c'; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(x0, -10); ctx.quadraticCurveTo(x0 + sway, VH * len * 0.5, x0 + sway * 1.6, VH * len); ctx.stroke();
+    for (let j = 1; j <= 6; j++) {
+      const t = j / 6.5, x = x0 + sway * 1.6 * t * t, y = VH * len * t, side = j % 2 ? 1 : -1;
+      ctx.fillStyle = j % 3 ? '#11433f' : '#0e3634';
+      ctx.save(); ctx.translate(x, y); ctx.rotate(side * (0.7 + Math.sin(T * 1.5 + j + i) * 0.15));
+      ctx.beginPath(); ctx.ellipse(side * 16, 0, 18, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  });
+  // foreground fronds, framing the bottom corners
+  ctx.fillStyle = '#0a0614';
+  for (const [bx, dir] of [[-10, 1], [VW + 10, -1]]) {
+    for (let k = 0; k < 6; k++) {
+      const ang = -Math.PI / 2 + dir * (0.25 + k * 0.17) + Math.sin(T * 0.8 + k) * 0.03, len = 130 + k * 22;
+      ctx.save(); ctx.translate(bx, VH + 10); ctx.rotate(ang);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(len * 0.5, -16, len, 0); ctx.quadraticCurveTo(len * 0.5, 16, 0, 0); ctx.fill(); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+function drawPops() {
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i], age = (T - p.T) / p.dur;
+    if (age > 1) { pops.splice(i, 1); continue; }
+    const s = age < 0.18 ? easeOutBack(age / 0.18) : 1, a = age > 0.72 ? (1 - age) / 0.28 : 1;
+    ctx.save(); ctx.globalAlpha = Math.max(0, a);
+    ctx.translate(p.x ?? CHAM.x + 20 * CHAM.s, p.y - age * p.rise); ctx.rotate(p.rot); ctx.scale(Math.max(0.01, s), Math.max(0.01, s));
+    ctx.font = `${p.size}px Bungee, Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(5, p.size * 0.2); ctx.strokeStyle = INK; ctx.strokeText(p.text, 0, 0);
+    ctx.fillStyle = p.color; ctx.fillText(p.text, 0, 0); ctx.restore();
+  }
+}
+function drawParts(dt) {
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i]; q.age += dt; if (q.age > q.life) { parts.splice(i, 1); continue; }
+    q.vy += (q.kind === 'feather' ? 160 : 420) * dt; q.vx *= Math.exp(-(q.kind === 'feather' ? 3 : 1.2) * dt);
+    if (q.kind === 'feather') q.vy *= Math.exp(-2.5 * dt);
+    q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt;
+    const a = 1 - q.age / q.life;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.fillStyle = css(q.col);
+    if (q.kind === 'spark') { ctx.beginPath(); for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2; ctx.lineTo(Math.cos(an) * q.size * 1.8, Math.sin(an) * q.size * 1.8); ctx.lineTo(Math.cos(an + Math.PI / 4) * q.size * 0.5, Math.sin(an + Math.PI / 4) * q.size * 0.5); } ctx.closePath(); ctx.fill(); }
+    else { ctx.beginPath(); ctx.ellipse(0, 0, q.size, q.size * 0.38, 0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.restore();
+  }
+}
+function drawReticle(p, plan) {
+  const B = plan.beats; if (p < B - 2.2 || p > B - 1) return;
+  const u = clamp((p - (B - 2.2)) / 1.2, 0, 1), head = chamHead(), r = lerp(150, 52, easeOut(u));
+  ctx.save(); ctx.translate(head.x - 30, head.y + 20); ctx.rotate(T * 2.5);
+  ctx.strokeStyle = plan.practice ? 'rgba(255,255,255,.5)' : '#ff4f6d'; ctx.lineWidth = 4; ctx.setLineDash([14, 10]);
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  for (let k = 0; k < 4; k++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(r - 14, 0); ctx.lineTo(r + 14, 0); ctx.stroke(); }
+  ctx.restore();
+}
+
+/* =====================================================================
+   PANEL PLOTS AND READOUTS
+   ===================================================================== */
+const spec = document.getElementById('spec'), sctx = spec.getContext('2d');
+const valid = document.getElementById('valid'), vctx = valid.getContext('2d');
+function sizePlots() {
+  for (const c of [spec, valid]) { const w = c.getBoundingClientRect().width || 360, h = +c.getAttribute('height');
+    c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); c.style.height = h + 'px'; c._w = w; c._h = h; }
+}
+function drawSpectrum(L, plan) {
+  const c = sctx, W = spec._w, H = spec._h; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
+  const l0 = 300, l1 = 780, X = l => 10 + (l - l0) / (l1 - l0) * (W - 20), base = H - 30, top = 10;
+  for (let l = l0; l < l1; l += 2) { c.fillStyle = l < 380 ? '#2a2340' : css(colL(l)); c.fillRect(X(l), base + 4, X(l + 2) - X(l) + 0.5, 7); }
+  c.fillStyle = '#a99cc9'; c.font = '700 9px "Atkinson Hyperlegible", system-ui, sans-serif'; c.textAlign = 'center';
+  c.fillText('UV', X(340), base + 10.5);   // below 380 nm the eye sees nothing
+  if (plan) {
+    c.fillStyle = 'rgba(255,212,71,.18)'; c.fillRect(X(plan.target - plan.win), top, X(plan.target + plan.win) - X(plan.target - plan.win), base - top);
+    c.strokeStyle = '#ffd447'; c.setLineDash([4, 4]); c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(X(plan.target), top); c.lineTo(X(plan.target), base); c.stroke(); c.setLineDash([]);
+  }
+  const S = spectrum(L);
+  c.beginPath(); c.moveTo(X(l0), base);
+  for (let j = 0; j < S.length; j++) c.lineTo(X(l0 + 2 * j), base - S[j] * (base - top - 6));
+  c.lineTo(X(l1), base); c.closePath();
+  c.fillStyle = css(colA(player.a), 0.55); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+  c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(L.lam), top); c.lineTo(X(L.lam), base); c.stroke();   // the median
+  c.fillStyle = '#a99cc9'; c.font = '11px "Atkinson Hyperlegible", system-ui, sans-serif'; c.textAlign = 'center';
+  for (const l of [300, 400, 500, 600, 700]) c.fillText(l, X(l), H - 4);
+  c.textAlign = 'left'; c.fillText('reflectance (model, normalized)', 12, 22); c.textAlign = 'right'; c.fillText('λ (nm)', W - 8, H - 4);
+}
+function drawValidation(L, plan) {
+  const c = vctx, W = valid._w, H = valid._h; c.setTransform(DPR, 0, 0, DPR, 0, 0); c.clearRect(0, 0, W, H);
+  const X = a => 38 + (a - A_MIN) / (A_MAX - A_MIN) * (W - 50), Y = l => H - 28 - (l - 300) / (760 - 300) * (H - 40);
+  c.strokeStyle = '#2c1f4d'; c.lineWidth = 1; c.fillStyle = '#a99cc9'; c.font = '11px "Atkinson Hyperlegible", system-ui, sans-serif';
+  for (const a of [250, 300, 350, 400, 450]) { c.beginPath(); c.moveTo(X(a), 8); c.lineTo(X(a), H - 28); c.stroke(); c.textAlign = 'center'; c.fillText(a, X(a), H - 14); }
+  for (const l of [300, 400, 500, 600, 700]) { c.beginPath(); c.moveTo(38, Y(l)); c.lineTo(W - 12, Y(l)); c.stroke(); c.textAlign = 'right'; c.fillText(l, 33, Y(l) + 4); }
+  c.textAlign = 'right'; c.fillText('lattice a (nm)', W - 12, H - 2); c.save(); c.translate(10, 12); c.textAlign = 'left'; c.fillText('median λ (nm)', 0, 0); c.restore();
+  // measured range band
+  c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(X(A_T_MIN), 8, X(A_T_MAX) - X(A_T_MIN), H - 36);
+  c.save(); c.beginPath(); c.rect(38, 8, W - 50, H - 36); c.clip();   // keep the band and curve inside the plot
+  // model band and curve
+  c.beginPath();
+  for (let a = A_MIN; a <= A_MAX; a += 2) c.lineTo(X(a), Y(lattice(a).hi));
+  for (let a = A_MAX; a >= A_MIN; a -= 2) c.lineTo(X(a), Y(lattice(a).lo));
+  c.closePath(); c.fillStyle = 'rgba(255,255,255,.12)'; c.fill();
+  // the curve in the model's own color at each a, so each sample dot's skin color can be compared with it
+  c.beginPath(); for (let a = A_MIN; a <= A_MAX; a += 2) c.lineTo(X(a), Y(lattice(a).lam)); c.strokeStyle = INK; c.lineWidth = 7; c.stroke();
+  c.lineCap = 'round'; c.lineWidth = 4;
+  for (let a = A_MIN; a < A_MAX; a += 2) {
+    c.beginPath(); c.moveTo(X(a), Y(lattice(a).lam)); c.lineTo(X(a + 2), Y(lattice(a + 2).lam));
+    c.strokeStyle = css(colA(a + 1)); c.stroke();
+  }
+  c.lineCap = 'butt'; c.restore();
+  if (plan) {
+    const at = aForLambda(plan.target);
+    c.setLineDash([4, 4]); c.strokeStyle = '#ffd447'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(38, Y(plan.target)); c.lineTo(X(at), Y(plan.target)); c.lineTo(X(at), H - 28); c.stroke(); c.setLineDash([]);
+  }
+  SAMPLES.forEach(([, k, a, sd], i) => {
+    const y = Y(lattice(a).lam) + (i % 3 - 1) * 3;
+    c.strokeStyle = css([255, 255, 255], 0.35); c.lineWidth = 1.2; c.beginPath(); c.moveTo(X(Math.max(A_MIN, a - sd)), y); c.lineTo(X(Math.min(A_MAX, a + sd)), y); c.stroke();
+    c.fillStyle = SKIN[k]; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(X(a), y, 5, 0, Math.PI * 2); c.fill(); c.stroke();
+  });
+  c.fillStyle = css(colA(player.a)); c.strokeStyle = '#fff'; c.lineWidth = 3;
+  c.beginPath(); c.arc(X(player.a), Y(L.lam), 8, 0, Math.PI * 2); c.fill(); c.stroke();
+}
+const $ = id => document.getElementById(id);
+let lastPanel = 0;
+function updatePanel(L, plan) {
+  if (T - lastPanel < 0.06 && state === 'playing') return; lastPanel = T;
+  $('r-a').textContent = `${L.a.toFixed(1)} nm`; $('r-s').textContent = `${L.s.toFixed(1)} nm`;
+  $('r-f').textContent = L.f.toFixed(3); $('r-n').textContent = L.n.toFixed(3); $('r-d').textContent = `${L.lamL.toFixed(0)} / ${L.lamX.toFixed(0)} nm`;
+  $('r-lam').textContent = `${L.lam.toFixed(0)} nm`; $('r-dlam').textContent = `${L.lo.toFixed(0)} to ${L.hi.toFixed(0)} nm`;
+  $('sw-me').style.background = css(colA(player.a));
+  if (plan) {
+    const miss = L.lam - plan.target;
+    $('r-target').textContent = `${plan.target.toFixed(0)} nm`; $('r-at').textContent = `a = ${aForLambda(plan.target).toFixed(0)} nm`;
+    $('r-miss').textContent = `${miss >= 0 ? '+' : '−'}${Math.abs(miss).toFixed(0)} nm`; $('r-win').textContent = `±${plan.win} nm`;
+    $('sw-target').style.background = css(colA(aForLambda(plan.target)));
+  }
+  drawSpectrum(L, plan); drawValidation(L, plan);
+}
+
+/* =====================================================================
+   MAIN LOOP
+   ===================================================================== */
+let lastFrame = performance.now(), holdAmt = 0;
+function frame(nowMs) {
+  const dt = Math.min(0.05, (nowMs - lastFrame) / 1000); lastFrame = nowMs;
+  const running = state === 'playing' || state === 'over';
+  if (state !== 'paused') T += dt;
+  if (state === 'playing') processEvents(nowA());
+
+  holding = state === 'playing' && (keyHold || ptrHold);
+  if (state === 'playing') {
+    player.v += (holding ? ACC : -GRAV) * dt;
+    player.v *= Math.exp(-DRAG * dt); player.v = clamp(player.v, -VMAX, VMAX);
+    player.a += player.v * dt;
+    if (player.a < A_MIN) { player.a = A_MIN; player.v = player.v < -120 ? -player.v * 0.22 : 0; }
+    if (player.a > A_MAX) { player.a = A_MAX; player.v = -Math.abs(player.v) * 0.3; }
+  } else if (state === 'title') {
+    player.a = 330 + Math.sin(T * 0.8) * 70;     // attract mode: the skin cycles through its colors
+  }
+  holdAmt = lerp(holdAmt, holding ? 1 : 0, 1 - Math.exp(-10 * dt));
+  const L = lattice(player.a), plan = cur ? cur.plan : null;
+  const p = cur && AC ? (nowA() - cur.t0) / cur.beatDur : 0;
+  const pulse = AC && state === 'playing' ? Math.exp(-(nowA() - lastBeatAudio) * 7) : 0.5 + 0.5 * Math.sin(T * 3);
+
+  // window feedback
+  if (state === 'playing' && plan) {
+    const now = Math.abs(L.lam - plan.target) <= plan.win;
+    if (now && !inWindow && T - lastDing > 0.3) { ding(AC.currentTime); lastDing = T; }
+    inWindow = now;
+  }
+  if (AC && humGain) {
+    humGain.gain.setTargetAtTime(holding ? 0.03 : 0, AC.currentTime, 0.05);
+    hum.frequency.setTargetAtTime(180 + (player.a - A_MIN) * 1.25, AC.currentTime, 0.03);
+  }
+
+  // draw
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cvs.width, cvs.height);
+  ctx.drawImage(bg, 0, 0);
+  const sk = REDUCED ? 0 : shake; shake *= Math.exp(-9 * dt);
+  ctx.setTransform(SCALE, 0, 0, SCALE, (Math.random() - 0.5) * sk * SCALE, (Math.random() - 0.5) * sk * SCALE);
+  drawAmbient(REDUCED ? 0 : pulse);
+
+  // leaf, with the new color rippling out from the chameleon's feet
+  const leafCol = plan ? colA(aForLambda(plan.target)) : [46, 140, 90];
+  if (ripple && T - ripple.T < 0.45) {
+    drawLeaf(ripple.from);
+    const r = easeOut((T - ripple.T) / 0.45) * VW * 1.3;
+    ctx.save(); ctx.beginPath(); ctx.arc(CHAM.x, CHAM.y, r, 0, Math.PI * 2); ctx.clip(); drawLeaf(ripple.to); ctx.restore();
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(CHAM.x, CHAM.y, r, r * 0.3, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  } else drawLeaf(leafCol);
+
+  // bird state
+  let bs = { mark: null, talons: false };
+  if (state === 'playing' || state === 'over') bs = updateBird(dt, p, plan);
+  else { bird.x = VW * 0.62 + Math.cos(T * 0.7) * VW * 0.25; bird.y = VH * 0.17 + Math.sin(T * 1.4) * 26; bird.flap += dt * 9; bird.face = Math.sin(T * 0.7) < 0 ? 1 : -1; bird.scale = 0.6; }
+
+  const myCol = colA(player.a);
+  const hid = plan ? clamp(1 - Math.abs(L.lam - plan.target) / (plan.win * 1.7), 0, 1) : 0;
+  const head = chamHead(), look = Math.atan2(bird.y - head.y, bird.x - head.x);
+  const dazed = lastStrike && !lastStrike.ok && T - lastStrike.T < 1.1;
+  if (plan && state === 'playing') drawReticle(p, plan);
+  drawChameleon(myCol, hid, holdAmt, REDUCED ? 0 : pulse, look, dazed);
+  if (dazed) {
+    ctx.save(); ctx.font = '22px Bungee, Impact, sans-serif'; ctx.fillStyle = '#ffd447'; ctx.strokeStyle = INK; ctx.lineWidth = 5;
+    for (let k = 0; k < 3; k++) { const an = T * 6 + k * 2.1; const x = head.x + Math.cos(an) * 46, y = head.y - 46 + Math.sin(an) * 12; ctx.strokeText('★', x, y); ctx.fillText('★', x, y); }
+    ctx.restore();
+  }
+  drawMagnifier(myCol, holdAmt);
+  drawBird(plan && plan.practice ? 0.55 : 1, bs.talons, bs.mark);
+  drawParts(dt);
+  drawVines(REDUCED ? 0 : pulse);
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+  drawGauge(L.lam, plan);
+  if (state === 'playing') { drawBeatTrack(p, plan); drawHud(); }
+  drawPops();
+
+  updatePanel(L, plan);
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', resize);
+// start once the fonts are in, or after 1.5 s at most (offline, or a slow network)
+let started = false;
+const begin = () => { if (started) return; started = true; resize(); requestAnimationFrame(frame); };
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(begin);
+setTimeout(begin, 1500);
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => resize());
+resize();
+})();
+</script>
+</body>
+</html>
