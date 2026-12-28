@@ -40,7 +40,7 @@ iframe{flex:1;width:100%;border:0;display:block;min-height:0}
 .eyebrow{font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;color:var(--pollen);text-align:center}
 h1{font-family:Bungee,Impact,sans-serif;font-weight:400;font-size:clamp(34px,5vw,60px);line-height:1;margin-top:12px;text-align:center}
 .cards{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;width:100%}
-.card{position:relative;width:min(380px,100%);text-align:left;font:inherit;color:inherit;background:var(--night);border:3px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;
+.card{position:relative;width:min(352px,100%);text-align:left;font:inherit;color:inherit;background:var(--night);border:3px solid var(--line);border-radius:18px;overflow:hidden;cursor:pointer;
   transition:transform .15s ease,border-color .15s ease}
 .card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--pollen);outline:none}
 .card svg{display:block;width:100%;height:auto}
@@ -89,6 +89,20 @@ kbd{font-family:Bungee,Impact,sans-serif;font-size:13px;color:var(--ink);backgro
       <kbd>2</kbd>
       <div><small>Week 3 · Spintronics</small><strong>Skyrmion Hit</strong>
       <span>Launch magnetic whirls that veer sideways, and land them on a spinning disk.</span></div>
+    </button>
+    <button class="card" data-level="etch">
+      <svg viewBox="0 0 380 170" aria-hidden="true">
+        <rect width="380" height="170" fill="#1b0f36"/>
+        <rect x="236" width="104" height="170" fill="#4aa8e0"/><rect x="340" width="40" height="170" fill="#6b6290"/>
+        <path d="M262 0V170M288 0V170M314 0V170" stroke="#3b8fc4" stroke-width="2"/>
+        <path d="M236 50H314Q340 50 340 76V94Q340 120 314 120H236Z" fill="#0c0618"/>
+        <path d="M228 0H238V58H228ZM228 112H238V170H228Z" fill="#ffd447"/>
+        <path d="M58 118L186 88" stroke="#c08bff" stroke-width="5" stroke-dasharray="3 11" stroke-linecap="round"/><path d="M212 82H318" stroke="#c08bff" stroke-width="4" stroke-dasharray="9 7"/>
+        <circle cx="198" cy="85" r="10" fill="#c08bff"/><rect x="36" y="80" width="12" height="74" rx="6" fill="#35e0c4" stroke="#ffd447" stroke-width="2.5"/>
+      </svg>
+      <kbd>3</kbd>
+      <div><small>Week 2 · Etching</small><strong>Etch Pong</strong>
+      <span>Dig a trench with plasma and acid, and beat your rival to the silicon.</span></div>
     </button>
   </div>
   <p class="hint">Click a level, or press its number. Press M in a level to mute the sound. Best on a laptop, with a keyboard.</p>
@@ -2800,12 +2814,919 @@ resize();
 </html>
 </script>
 
+<!-- ====================================================================
+     LEVEL 3: Etch Pong (week 2, etching)
+     ==================================================================== -->
+<script type="text/html" id="level-etch">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etch Pong · etching level</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+:root{--ink:#0c0618;--night:#170c2b;--line:#3a2766;--mist:#efe9ff;--dim:#b3a7d1;--pollen:#ffd447;
+  --dry:#c08bff;--wet:#35e0c4;--oxide:#4aa8e0;--bad:#ff5d7a;--good:#58e08e}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ink);color:var(--mist);font-family:'Atkinson Hyperlegible',system-ui,sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 372px;height:100vh}
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#23123f 0,var(--ink) 72%)}
+canvas{display:block}
+#scene,#game{position:absolute;inset:0;width:100%;height:100%}
+#game{cursor:none;touch-action:none}
+.hint{position:absolute;left:0;right:0;bottom:14px;margin:auto;width:fit-content;max-width:94%;text-align:center;font-size:16px;font-weight:700;
+  background:rgba(12,6,24,.86);border:2px solid var(--line);border-radius:999px;padding:7px 18px}
+.hint.dry{border-color:var(--dry)} .hint.wet{border-color:var(--wet)}
+aside{background:var(--night);border-left:2px solid var(--line);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+h1,h2,.big{font-family:Bungee,Impact,sans-serif;font-weight:400}
+h1{font-size:22px;line-height:1.1}
+aside small{color:var(--dim);font-size:13px}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+.block{background:rgba(12,6,24,.5);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.block h2{font-size:13px;color:var(--pollen);margin-bottom:7px}
+.block p{font-size:13.5px;line-height:1.42;color:#d8cff3}
+.block p+p{margin-top:7px}
+.stat{font-size:12px;color:var(--dim);text-align:center;padding:7px 4px}
+.stat b{display:block;font-size:19px;color:var(--mist);font-variant-numeric:tabular-nums}
+.gauge{display:grid;grid-template-columns:98px 1fr 82px;align-items:center;gap:8px;font-size:13.5px;padding:3px 0}
+.gauge b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:10px;border-radius:5px;background:#2a1a4a;overflow:hidden}
+.fill{height:100%;width:0;border-radius:5px;transition:width .25s ease}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--pollen);outline-offset:2px}
+.etch{text-align:left;background:#1d1036;border:2px solid var(--line);border-radius:12px;padding:9px 11px}
+.etch strong{display:block;font-size:16px}
+.etch svg{float:right;width:38px;height:38px;margin:-2px -2px 0 6px;transition:transform .2s ease}
+.etch.on svg{transform:scale(1.14) rotate(-6deg)}
+.mascots{display:flex;justify-content:center;gap:16px;margin:-6px 0 8px}
+.mascots svg{width:66px;height:66px;animation:bob 1.1s ease-in-out infinite alternate}
+.mascots svg+svg{animation-delay:-.55s}
+@keyframes bob{to{transform:translateY(-8px) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.mascots svg{animation:none}.etch svg{transition:none}}
+.etch span{display:block;font-size:12.5px;line-height:1.35;color:#d8cff3;margin-top:3px}
+#btnDry strong{color:var(--dry)} #btnWet strong{color:var(--wet)}
+#btnDry.on{border-color:var(--dry);background:#2c1650} #btnWet.on{border-color:var(--wet);background:#0f3338}
+.tool{background:#241542;border:1px solid var(--line);border-radius:9px;padding:7px 8px;font-size:13.5px;font-weight:700}
+.tool:hover{border-color:var(--pollen)}
+kbd{font-family:inherit;font-weight:700;font-size:12px;color:var(--ink);background:var(--pollen);border-radius:5px;padding:1px 6px}
+.eq{font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#fff;text-align:center;margin:2px 0 8px}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+td,th{padding:3px 4px;text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--dim);font-weight:700}
+#checks td:last-child{font-weight:700} .pass{color:var(--good)} .fail{color:var(--bad)}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,6,24,.58)}
+.overlay[hidden]{display:none}
+.card{width:min(560px,100%);max-height:100%;overflow:auto;background:linear-gradient(#241242,var(--night));border:4px solid var(--pollen);box-shadow:0 14px 0 rgba(12,6,24,.7);border-radius:20px;padding:24px 28px;text-align:center}
+.card .tag{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--pollen)}
+.card h2{font-size:36px;line-height:1.05;margin:8px 0 12px}
+.card p{font-size:16.5px;line-height:1.45;color:#e3dbf8}
+.card ul{list-style:none;text-align:left;margin:14px auto 0;display:grid;gap:8px;font-size:15.5px;line-height:1.38}
+.card li{padding-left:18px;position:relative}
+.card li::before{content:"";position:absolute;left:0;top:.42em;width:9px;height:9px;border-radius:50%;background:var(--c,var(--pollen))}
+.go{font-weight:700;font-size:16px;background:var(--pollen);color:var(--ink);border:0;border-radius:11px;padding:10px 22px;margin:18px 5px 0}
+.go.alt{background:#2f1d57;color:var(--mist)}
+.card .foot{font-size:13px;color:var(--dim);margin-top:13px}
+@media (max-width:900px){.app{grid-template-columns:1fr;grid-template-rows:minmax(300px,58vh) auto;height:auto}aside{border-left:0;border-top:2px solid var(--line);overflow:visible}.hint{font-size:13px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ion" viewBox="0 0 48 48"><path d="M24 2l5 7 8-4 1 9 9 1-4 8 5 6-8 4 1 9-9-1-4 7-6-6-8 5-2-9-9-1 4-8-6-6 8-4-1-9 9 1z" fill="#c08bff" stroke="#0c0618" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="22" r="3" fill="#0c0618"/><circle cx="30" cy="22" r="3" fill="#0c0618"/><path d="M17 29q7 7 14 0" fill="none" stroke="#0c0618" stroke-width="3" stroke-linecap="round"/><path d="M24 9v8M20 13h8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="drop" viewBox="0 0 48 48"><path d="M24 3C31 15 41 22 41 31a17 15 0 0 1-34 0C7 22 17 15 24 3z" fill="#35e0c4" stroke="#0c0618" stroke-width="3" stroke-linejoin="round"/><path d="M15 24q-3 4-2 8" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="20" cy="28" r="3" fill="#0c0618"/><circle cx="31" cy="28" r="3" fill="#0c0618"/><path d="M20 35q5.5 5 11 0" fill="none" stroke="#0c0618" stroke-width="3" stroke-linecap="round"/></symbol>
+</svg>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <canvas id="game" aria-label="Game area. Move your paddle on the left with the mouse or the arrow keys."></canvas>
+    <div class="hint" id="hint" hidden></div>
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <div class="mascots" id="ovArt"><svg aria-hidden="true"><use href="#ion"/></svg><svg aria-hidden="true"><use href="#drop"/></svg></div>
+        <div class="tag" id="ovTag"></div>
+        <h2 id="ovTitle"></h2>
+        <p id="ovText"></p>
+        <ul id="ovList"></ul>
+        <button class="go" id="ovMain"></button><button class="go alt" id="ovOther"></button>
+        <div class="foot" id="ovFoot"></div>
+      </div>
+    </div>
+  </div>
+
+  <aside aria-label="Controls and physics of the level">
+    <div><h1>Etch Pong</h1><small>Week 2 · Etching a trench in silicon oxide</small></div>
+    <div class="row">
+      <div class="block stat">Phase<b id="uiPhase">1</b></div>
+      <div class="block stat">Wafers left<b id="uiWafers">3</b></div>
+      <div class="block stat">Best endless<b id="uiBest">0</b></div>
+    </div>
+    <div class="row">
+      <button class="etch" id="btnDry"><svg aria-hidden="true"><use href="#ion"/></svg><strong>Dry <kbd>1</kbd></strong><span>Plasma. 44 nm straight down, in one strip.</span></button>
+      <button class="etch" id="btnWet"><svg aria-hidden="true"><use href="#drop"/></svg><strong>Wet <kbd>2</kbd></strong><span>HF. 20 nm in every direction, in the whole trench.</span></button>
+    </div>
+    <div class="block">
+      <h2>Your wafer</h2>
+      <div class="gauge">Thickest oxide<div class="track"><div class="fill" id="gLeft" style="background:var(--oxide)"></div></div><b id="uiLeft"></b></div>
+      <div class="gauge">Undercut<div class="track"><div class="fill" id="gUnder" style="background:var(--pollen)"></div></div><b id="uiUnder"></b></div>
+      <div class="gauge">Silicon lost<div class="track"><div class="fill" id="gSi" style="background:var(--bad)"></div></div><b id="uiSi"></b></div>
+      <h2 style="margin-top:9px">Rival's wafer</h2>
+      <div class="gauge">Thickest oxide<div class="track"><div class="fill" id="gRival" style="background:#7d6bb0"></div></div><b id="uiRival"></b></div>
+    </div>
+    <div class="row">
+      <button class="tool" id="btnPause">Pause (P)</button><button class="tool" id="btnRestart">Restart (R)</button><button class="tool" id="btnSound">Sound on (M)</button>
+    </div>
+    <div class="block">
+      <h2>Model</h2>
+      <div class="eq"><i>h</i> = <i>R t</i> &nbsp;&nbsp; <i>u</i> = (1 − <i>A</i>) <i>h</i> &nbsp;&nbsp; <i>S</i> = <i>R</i><sub>ox</sub> / <i>R</i><sub>Si</sub></div>
+      <p>An etch at the rate R digs a depth h in the time t. The anisotropy A says how straight it digs. Ions from a plasma fall straight down (A = 1). A liquid eats sideways as fast as down (A = 0), so it undercuts the mask by u = h.</p>
+      <p>The selectivity S compares oxide and silicon. This plasma has S = 0.46, so it eats silicon faster than oxide. HF does not etch silicon.</p>
+      <table id="rates"></table>
+    </div>
+    <div class="block"><h2>Model check</h2><table id="checks"></table><p style="margin-top:7px;color:var(--dim)">Runs on the game's own code each time the page loads.</p></div>
+    <div class="block">
+      <h2>Limits and sources</h2>
+      <p>The trench is drawn to scale. The paddles, the bouncing balls, the dose of each ball and the limits for undercut and lost silicon are game choices: real ions do not bounce, and a real plasma etches the whole trench at once. A = 1 and A = 0 are ideal cases, and a real CF₄ + O₂ plasma also etches a little sideways.</p>
+      <p>M. Piccardo, week 2 lecture, slides 35 and 36. K. R. Williams, K. Gupta and M. Wasilik, J. Microelectromech. Syst. 12, 761 (2003), tables II, III and V: thermal oxide, (100) silicon and evaporated chromium, in a CF₄ + O₂ plasma and in 5:1 buffered HF.</p>
+    </div>
+  </aside>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   PHYSICS: etching an oxide film on silicon, through a chromium mask
+   (week 2, slides 35 and 36). The wafer is a grid of small squares.
+   ===================================================================== */
+// Etch rates in nm/min, Williams, Gupta and Wasilik (2003), tables II, III and V.
+// Dry: CF4 + O2 plasma. Wet: 5:1 buffered HF. Oxide: thermal. Silicon: (100) wafer. Mask: evaporated Cr.
+const RATE = {
+  dry: { oxide: 44, silicon: 95 },     // Cr: under 1.3, taken as 0
+  wet: { oxide: 100, silicon: 0 }      // Cr: 0
+};
+// What one ball does (game choice): a minute of plasma on one spot, or 12 s of HF in the whole trench.
+const DOSE_MIN = { dry: 1, wet: 0.2 };
+const NM = 2;                          // side of a square, nm
+const CELL_NM = 80;                    // a dry ball etches a strip this wide (game choice)
+const WIDTH_NM = 564, DEPTH_NM = 200;  // the piece of wafer that the game shows
+const GRID_NM = 280;                   // the grid goes deeper, so one ball too many is counted in full
+const SI_MAX = 5;                      // silicon that may be lost, nm (game choice): a plasma finish always loses more
+const AIR = 0, OXIDE = 1, SILICON = 2, MASK = 3;
+
+// Row 0 is the plane of the mask: open over the trench, chromium elsewhere. The film starts at row 1.
+function newWafer(cells, filmNm, uMax, nm = NM, cellNm = CELL_NM, widthNm = WIDTH_NM, depthNm = GRID_NM) {
+  const cols = Math.round(widthNm / nm), rows = Math.round(depthNm / nm) + 1, open = Math.round(cells * cellNm / nm);
+  const from = (cols - open) >> 1, to = from + open, film = Math.round(filmNm / nm);
+  const grid = new Uint8Array(cols * rows);
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++)
+    grid[r * cols + c] = r === 0 ? (c >= from && c < to ? AIR : MASK) : r <= film ? OXIDE : SILICON;
+  return { cols, rows, from, to, film, cells, nm, uMax, grid, spare: new Float64Array(cols) };
+}
+
+// Dry etching goes straight down (anisotropy A = 1), and only under the open spot where the ions land.
+function etchDry(w, cell, minutes = DOSE_MIN.dry) {
+  const size = (w.to - w.from) / w.cells, start = w.from + cell * size;
+  for (let c = start; c < start + size; c++) {
+    let t = minutes + w.spare[c], r = 1;
+    while (r < w.rows && w.grid[r * w.cols + c] === AIR) r++;
+    for (; r < w.rows; r++) {
+      const cost = w.nm / (w.grid[r * w.cols + c] === OXIDE ? RATE.dry.oxide : RATE.dry.silicon);
+      if (cost > t + 1e-9) break;
+      t -= cost; w.grid[r * w.cols + c] = AIR;
+    }
+    w.spare[c] = r < w.rows ? t : 0;     // the part of a square that is left over
+  }
+}
+
+// Wet etching eats every oxide surface that the liquid touches, equally in every direction (A = 0).
+function etchWet(w, minutes = DOSE_MIN.wet) {
+  const reach = RATE.wet.oxide * minutes / w.nm, n = Math.floor(reach), lim = (reach + 0.3) ** 2, gone = [];      // + 0.3 keeps the front round on the grid
+  const { grid, cols, rows } = w, solid = i => grid[i] === OXIDE;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const i = r * cols + c;
+    if (grid[i] !== AIR) continue;
+    if (!((r + 1 < rows && solid(i + cols)) || (r > 1 && solid(i - cols)) || (c > 0 && solid(i - 1)) || (c + 1 < cols && solid(i + 1)))) continue;
+    for (let y = Math.max(1, r - n); y <= Math.min(rows - 1, r + n); y++)
+      for (let x = Math.max(0, c - n); x <= Math.min(cols - 1, c + n); x++)
+        if (solid(y * cols + x) && (x - c) ** 2 + (y - r) ** 2 <= lim) gone.push(y * cols + x);
+  }
+  for (const i of gone) grid[i] = AIR;
+}
+
+// What a microscope would show: the oxide still on the floor, the undercut and the silicon lost, in nm
+function measure(w) {
+  let left = 0, under = 0, silicon = 0;
+  for (let c = w.from; c < w.to; c++) {
+    let ox = 0, si = 0;
+    for (let r = 1; r < w.rows; r++) { const g = w.grid[r * w.cols + c]; if (r <= w.film) ox += g === OXIDE; else si += g === AIR; }
+    left = Math.max(left, ox); silicon = Math.max(silicon, si);
+  }
+  for (let r = 1; r <= w.film; r++) {
+    let a = 0, b = 0;
+    while (w.from - 1 - a >= 0 && w.grid[r * w.cols + w.from - 1 - a] === AIR) a++;
+    while (w.to + b < w.cols && w.grid[r * w.cols + w.to + b] === AIR) b++;
+    under = Math.max(under, a, b);
+  }
+  return { left: left * w.nm, under: under * w.nm, silicon: silicon * w.nm };
+}
+// "ruined" as soon as a limit is passed, "clean" when no oxide is left on the floor
+function verdict(w) {
+  const m = measure(w);
+  return m.under > w.uMax ? "undercut" : m.silicon > SI_MAX ? "silicon" : m.left === 0 ? "clean" : "";
+}
+
+/* =====================================================================
+   THE MATCH: two paddles, one ball, and a wafer behind each paddle
+   Lengths on the court are in court units, at 1.4 units per nm of wafer.
+   ===================================================================== */
+const K = 1.4, COURT_W = 1120, COURT_H = Math.round(WIDTH_NM * K);
+const FACE_L = DEPTH_NM * K, FACE_R = COURT_W - FACE_L;     // the two wafer surfaces
+const PAD_X = 46, PAD_H = { me: 132, rival: 88 }, PAD_W = 14, BALL_R = 11;     // paddle distance from a face, sizes
+const V0 = 680, V_UP = 1.05, V_MAX = 1050, MAX_ANGLE = 52 * Math.PI / 180;
+const KEY_SPEED = 860, SERVE_WAIT = 0.45;
+const WAFERS = 3;                      // ruin this many and the match is lost
+
+// Phases 1 and 2 are the level. The switch to wet must come at another depth in each one.
+function recipe(phase) {
+  if (phase === 1) return { cells: 3, film: 136, uMax: 100 };
+  if (phase === 2) return { cells: 3, film: 140, uMax: 60 };
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  return { cells: pick([2, 3, 4]), film: pick([96, 136, 140]), uMax: pick([20, 60, 100]) };
+}
+// speed in court units per second, aim and read errors in units, how often it picks the wrong etch
+const rivalSkill = phase => ({ speed: Math.min(520, 120 + 40 * phase), read: Math.max(30, 120 - 10 * phase), aim: 50, slip: 0.06 });
+
+// Etch wet as soon as the oxide left is no more than the undercut that is still allowed: u = (1 - A) h
+function rightEtch(w) {
+  const m = measure(w);
+  return m.left <= w.uMax - m.under ? "wet" : "dry";
+}
+
+function newMatch(phase) {
+  const rec = recipe(phase), side = () => ({ y: COURT_H / 2, etch: "dry", wafer: newWafer(rec.cells, rec.film, rec.uMax), scrapped: 0, why: "" });
+  const m = { phase, rec, skill: rivalSkill(phase), me: side(), rival: side(), ball: null, wait: 0.9, serveTo: "me", plan: null, winner: "", time: 0 };
+  return m;
+}
+function serve(m) {
+  const dir = m.serveTo === "me" ? -1 : 1, a = (Math.random() - 0.5) * 0.7;
+  m.ball = { x: COURT_W / 2, y: COURT_H / 2 + (Math.random() - 0.5) * 160, vx: dir * V0 * 0.8 * Math.cos(a), vy: V0 * 0.8 * Math.sin(a), etch: "", by: "" };
+  m.plan = null;
+}
+// Where the ball will cross the line x, with the walls folded out
+function crossing(b, x) {
+  const top = BALL_R, span = COURT_H - 2 * BALL_R;
+  let y = (b.y + b.vy * (x - b.x) / b.vx - top) % (2 * span);
+  if (y < 0) y += 2 * span;
+  return top + (y > span ? 2 * span - y : y);
+}
+// The strip of the opening that a ball at height y falls in, or -1 on the mask
+function cellAt(w, y) {
+  const c = Math.floor((y / K / w.nm - w.from) / ((w.to - w.from) / w.cells));
+  return c >= 0 && c < w.cells ? c : -1;
+}
+const cellY = (w, cell) => (w.from + (cell + 0.5) * (w.to - w.from) / w.cells) * w.nm * K;
+function oxideIn(w, cell) {
+  const c = Math.floor(w.from + (cell + 0.5) * (w.to - w.from) / w.cells); let n = 0;
+  for (let r = 1; r <= w.film; r++) n += w.grid[r * w.cols + c] === OXIDE;
+  return n * w.nm;
+}
+// The strip with the most oxide, where a dry ball is worth the most
+function bestCell(w) {
+  const left = Array.from({ length: w.cells }, (_, i) => oxideIn(w, i)), top = Math.max(...left), at = left.flatMap((v, i) => (v === top ? [i] : []));
+  return at[Math.floor(Math.random() * at.length)];
+}
+// The place on a paddle (-1 to 1) that sends the ball from (x, y) to height goal on the other face
+function aimFor(x, y, goal, dir) {
+  const span = COURT_H - 2 * BALL_R, dist = Math.abs((dir > 0 ? FACE_R : FACE_L) - x);
+  const tries = [goal, 2 * BALL_R - goal, 2 * (BALL_R + span) - goal].map(g => Math.atan2(g - y, dist) / MAX_ANGLE).filter(v => Math.abs(v) <= 0.95);
+  return tries.length ? tries[Math.floor(Math.random() * tries.length)] : Math.sign(goal - y) * 0.9;
+}
+const noise = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(2 * Math.PI * Math.random());
+const clampPad = (y, who) => Math.max(PAD_H[who] / 2, Math.min(COURT_H - PAD_H[who] / 2, y));
+
+// The rival reads the ball with an error, moves at a limited speed and follows the same etch rule
+function moveRival(m, dt) {
+  const b = m.ball, r = m.rival;
+  let goal = COURT_H / 2;
+  if (b && b.vx > 0) {
+    if (!m.plan) {
+      const y = crossing(b, FACE_R - PAD_X), right = rightEtch(r.wafer);
+      r.etch = Math.random() < m.skill.slip ? (right === "dry" ? "wet" : "dry") : right;
+      const want = aimFor(FACE_R - PAD_X, y, cellY(r.wafer, bestCell(r.wafer)) + m.skill.aim * noise(), -1);
+      m.plan = clampPad(y - want * PAD_H.rival / 2 + m.skill.read * noise(), "rival");
+    }
+    goal = m.plan;
+  }
+  const d = goal - r.y; r.y = clampPad(r.y + Math.sign(d) * Math.min(Math.abs(d), m.skill.speed * dt), "rival");
+}
+
+// A ball that passes a paddle etches the trench of the player who sent it. The chromium mask is not etched:
+// a ball that lands on it bounces back into play, and so does a ball that nobody sent at this trench.
+function land(m, who, events) {
+  const b = m.ball, s = m[who], x = who === "me" ? FACE_R : FACE_L, cell = cellAt(s.wafer, b.y);
+  if (b.by !== who || cell < 0) { b.x = 2 * x - b.x; b.vx *= -1; m.plan = null; events.push({ type: "mask", who, x, y: b.y }); return; }
+  m.ball = null; m.wait = SERVE_WAIT; m.serveTo = who;            // the player who scores gets the next ball
+  b.etch === "dry" ? etchDry(s.wafer, cell) : etchWet(s.wafer);
+  const v = verdict(s.wafer);
+  events.push({ type: "etch", who, etch: b.etch, x, y: b.y, cell, verdict: v });
+  if (v === "clean") m.winner = who;
+  else if (v) {                                   // the caller shows the ruined wafer, then calls newWaferFor
+    s.scrapped++; s.why = v;
+    if (who === "me" && s.scrapped >= WAFERS) m.winner = "rival";
+  }
+}
+const newWaferFor = (m, who) => { m[who].wafer = newWafer(m.rec.cells, m.rec.film, m.rec.uMax); };
+
+function step(m, dt) {
+  const events = [];
+  if (m.winner) return events;
+  m.time += dt;
+  moveRival(m, dt);
+  if (!m.ball) { m.wait -= dt; if (m.wait <= 0) serve(m); return events; }
+  const b = m.ball, x0 = b.x;
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  if (b.y < BALL_R || b.y > COURT_H - BALL_R) {
+    b.y = b.y < BALL_R ? 2 * BALL_R - b.y : 2 * (COURT_H - BALL_R) - b.y; b.vy *= -1;
+    events.push({ type: "wall", x: b.x, y: b.y });
+  }
+  for (const [who, px, dir] of [["me", FACE_L + PAD_X, 1], ["rival", FACE_R - PAD_X, -1]]) {
+    const s = m[who], face = px + dir * (PAD_W / 2 + BALL_R);
+    if (b.vx * dir < 0 && (x0 - face) * dir >= 0 && (b.x - face) * dir <= 0 && Math.abs(b.y - s.y) <= PAD_H[who] / 2 + BALL_R * 0.7) {
+      const a = Math.max(-1, Math.min(1, (b.y - s.y) / (PAD_H[who] / 2))) * MAX_ANGLE;
+      const v = Math.min(V_MAX, Math.max(V0, Math.hypot(b.vx, b.vy) * V_UP));
+      Object.assign(b, { x: face, vx: dir * v * Math.cos(a), vy: v * Math.sin(a), etch: s.etch, by: who });
+      m.plan = null;
+      events.push({ type: "hit", who, etch: s.etch, x: face, y: b.y });
+    }
+  }
+  if (b.x >= FACE_R) land(m, "me", events);
+  else if (b.x <= FACE_L) land(m, "rival", events);
+  return events;
+}
+
+/* =====================================================================
+   THE GAME ON SCREEN
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const canvas = $("game"), ctx = canvas.getContext("2d");
+const COLOR = { dry: "#c08bff", wet: "#35e0c4", "": "#efe9ff", me: "#ffd447", rival: "#ff7eb6" };
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let match = newMatch(1), screen = "title";    // screen: title, playing, paused, phaseDone, cleared or over
+let mode = "level", streak = 0;               // endless counts the wafers finished in a row
+let ending = 0, scrap = null;                 // seconds before the end card, and a ruined wafer on show
+let target = null, keys = new Set(), cardAt = 0;
+const newFx = () => ({ sparks: [], texts: [], beams: [], pools: [], trail: [], shake: 0, glad: { me: 0, rival: 0 } });
+let fx = newFx();
+
+let bestSeen = 0;
+function best(v) {
+  let saved = 0;
+  try { saved = parseInt(localStorage.getItem("etchPong.best"), 10) || 0; } catch (e) { /* storage blocked */ }
+  bestSeen = Math.max(bestSeen, saved, v || 0);
+  if (v && bestSeen > saved) try { localStorage.setItem("etchPong.best", String(bestSeen)); } catch (e) { /* storage blocked */ }
+  return bestSeen;
+}
+
+function startPhase(phase) {
+  match = newMatch(phase); screen = "playing"; ending = 0; scrap = null; target = null;
+  fx = newFx();
+  $("overlay").hidden = true;
+  music.start(); paintWafers(); updatePanel();
+}
+function startRun(which) { if (which) mode = which; streak = 0; startPhase(mode === "level" ? 1 : 3); }
+function setEtch(kind) {
+  if (screen !== "playing" || match.me.etch === kind) return;
+  match.me.etch = kind; sfx.pick(kind); updatePanel();
+}
+
+const WHY = {
+  undercut: r => `Undercut over ${r.uMax} nm`,
+  silicon: () => `Silicon lost over ${SI_MAX} nm`
+};
+function onEvent(e) {
+  if (e.type === "wall") sfx.wall();
+  else if (e.type === "mask") { sfx.mask(); burst(e.x, e.y, COLOR.me, 6); }
+  else if (e.type === "hit") { sfx.hit(e.who, e.etch); burst(e.x, e.y, COLOR[e.etch], 8); }
+  else {
+    const s = match[e.who], dir = e.who === "me" ? 1 : -1, wet = e.etch === "wet";
+    fx.trail = [];
+    if (wet) fx.pools.push({ who: e.who, life: 1.4 }); else fx.beams.push({ who: e.who, cell: e.cell, life: 1 });
+    burst(e.x - dir * 6, e.y, COLOR[e.etch], 16); fx.glad[e.who] = 0.9;
+    if (e.verdict) fx.texts = []; else floating(e.x + dir * 110, e.y, wet ? "12 s of HF" : "1 min plasma", COLOR[e.etch]);
+    sfx.etch(e.etch, e.who);
+    if (e.verdict === "clean") {
+      ending = 1.4; sfx.clean(e.who);
+      if (e.who === "me") for (const c of ["#ffd447", "#58e08e", "#ff7eb6", "#8fe3ff"]) burst(FACE_R + 60, COURT_H / 2, c, 22, 3.2);
+    }
+    else if (e.verdict) {
+      scrap = { who: e.who, why: WHY[e.verdict](match.rec), t: 1.5 }; match.wait = 1.6;
+      fx.shake = e.who === "me" ? 0.3 : 0; sfx.scrap(e.who);
+      if (match.winner) ending = 1.5;
+    }
+    paintWafers(); updatePanel();
+  }
+}
+function finish() {
+  if (match.winner === "me") {
+    if (mode === "endless") { streak++; best(streak); }
+    screen = mode === "level" && match.phase >= 2 ? "cleared" : "phaseDone";
+    screen === "cleared" ? sfx.win() : 0;
+  } else { screen = "over"; sfx.lose(); }
+  if (screen !== "phaseDone") music.stop();
+  showCard(); updatePanel();
+}
+
+/* ----- the cards ----- */
+function nextRecipeText() {
+  return mode === "level" ? "The next film is 140 nm thick, and the undercut limit drops to 60 nm. The guide is gone. Compare the oxide left with the undercut you may still make."
+    : "The next wafer may have another film, another width and another limit. Read them before you choose.";
+}
+function lossText() {
+  const r = match.rec, me = match.me;
+  if (me.scrapped < WAFERS) return "The rival finished a clean trench first.";
+  return me.why === "undercut" ? `You ruined ${WAFERS} wafers. The last one had too much undercut. Wet etching goes sideways as fast as down, so use it only for the last ${r.uMax} nm.`
+    : `You ruined ${WAFERS} wafers. The last one lost too much silicon. The plasma does not stop at silicon, so finish with HF.`;
+}
+function showCard() {
+  const list = [
+    [COLOR.me, "Your paddle is on the left. Send the ball past the rival, into the trench on the right."],
+    [COLOR.dry, "<b>Dry</b> digs straight down, but only where the ball lands. It also eats the silicon below."],
+    [COLOR.wet, "<b>Wet</b> stops at silicon, but it digs sideways under the mask too."],
+    [COLOR.rival, "You have 3 wafers. The rival digs the trench on the left."]
+  ];
+  const c = {
+    title: { tag: "Week 2 · Etching", title: "Etch Pong", text: "Be the first to dig a clean trench through the oxide, down to the silicon. Start dry, and change to wet at the right depth.", list, main: "Play the level", other: "Endless mode", foot: "Mouse or arrow keys to move. Space, 1 or 2 to change the etch." },
+    phaseDone: { tag: "Clean trench", title: mode === "level" ? `Phase ${match.phase} complete` : `${streak} in a row`, text: nextRecipeText(), main: "Next wafer", foot: "or press Space" },
+    cleared: { tag: "Level cleared", title: "Sharp and clean", text: "You dug both trenches down to the silicon and kept the undercut inside the limit. The plasma dug straight down, and the HF cleared the last oxide, because it stops at silicon.", main: "Play again", other: "Try endless mode", foot: "or press Space to play again" },
+    over: { tag: "Level lost", title: match.me.scrapped >= WAFERS ? "Out of wafers" : "Too slow", text: lossText(), main: "Try again", other: mode === "endless" ? "Play the level" : "", foot: "or press Space to try again" },
+    paused: { tag: "Paused", title: "Paused", text: "The plasma waits for you.", main: "Continue", foot: "or press Space" }
+  }[screen];
+  $("ovTag").textContent = c.tag; $("ovTitle").textContent = c.title; $("ovText").textContent = c.text;
+  $("ovList").innerHTML = (c.list || []).map(([col, t]) => `<li style="--c:${col}">${t}</li>`).join("");
+  $("ovList").hidden = !c.list;
+  $("ovMain").textContent = c.main; $("ovOther").textContent = c.other || ""; $("ovOther").hidden = !c.other;
+  $("ovFoot").textContent = c.foot;
+  $("overlay").hidden = false; $("hint").hidden = true; cardAt = performance.now();
+}
+const cardReady = () => performance.now() - cardAt > 450;      // a key held from play must not skip a card
+function next() {
+  if (!cardReady()) return;
+  if (screen === "title") startRun("level");
+  else if (screen === "paused") resume();
+  else if (screen === "phaseDone") startPhase(match.phase + 1);
+  else if (screen === "over" && mode === "level") startPhase(match.phase);      // the same phase again
+  else startRun();
+}
+function pause() { if (screen !== "playing" || ending) return; screen = "paused"; keys.clear(); showCard(); }
+function resume() { screen = "playing"; $("overlay").hidden = true; last = performance.now(); music.start(); updatePanel(); }
+
+/* ----- the panel ----- */
+function updatePanel() {
+  const w = match.me.wafer, m = measure(w), r = measure(match.rival.wafer), rec = match.rec, wide = (v, max) => `${Math.min(100, 100 * v / max)}%`;
+  $("uiPhase").textContent = mode === "level" ? match.phase : "∞"; $("uiWafers").textContent = WAFERS - match.me.scrapped; $("uiBest").textContent = best();
+  $("btnDry").classList.toggle("on", match.me.etch === "dry"); $("btnWet").classList.toggle("on", match.me.etch === "wet");
+  $("btnDry").setAttribute("aria-pressed", match.me.etch === "dry"); $("btnWet").setAttribute("aria-pressed", match.me.etch === "wet");
+  $("uiLeft").textContent = `${m.left} nm`; $("gLeft").style.width = wide(m.left, rec.film);
+  $("uiUnder").textContent = `${m.under} / ${rec.uMax} nm`; $("gUnder").style.width = wide(m.under, rec.uMax);
+  $("uiSi").textContent = `${m.silicon} / ${SI_MAX} nm`; $("gSi").style.width = wide(m.silicon, SI_MAX);
+  $("uiRival").textContent = `${r.left} nm`; $("gRival").style.width = wide(r.left, rec.film);
+  // phase 1 says which etch is right and why; later the player compares the two numbers
+  const h = $("hint"), spare = rec.uMax - m.under, want = rightEtch(w);
+  h.hidden = screen !== "playing" || !!match.winner;
+  h.className = "hint" + (match.phase === 1 && !scrap ? " " + want : "");
+  h.textContent = scrap && scrap.who === "me" ? "This wafer is ruined. A new one is on its way." : match.phase > 1 ? "No guide now: when is it safe to go wet?"
+    : want === "wet" ? `Go wet: at most ${m.left} nm of oxide left, and you may still undercut ${spare} nm`
+    : `Go dry: up to ${m.left} nm of oxide left, and you may undercut only ${spare} nm`;
+}
+
+/* ----- drawing: a plasma chamber with a wafer at each end ----- */
+const INKED = "#0c0618", BIG = "Bungee, Impact, sans-serif", BODY = "'Atkinson Hyperlegible', system-ui, sans-serif";
+const TITLE = 58;                             // room above the court for the two names
+const geom = { d: 1, s: 1, x: 0, y: 0, w: 0, h: 0 }, scene = $("scene");
+let clock = 0;                                // seconds of animation
+function resize() {
+  const r = $("stage").getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1);
+  canvas.width = scene.width = Math.round(r.width * d); canvas.height = scene.height = Math.round(r.height * d);
+  const s = Math.max(0.05, Math.min(r.width / (COURT_W + 16), (r.height - 62) / (COURT_H + TITLE)));      // the hint sits below the court
+  Object.assign(geom, { d, s, w: r.width, h: r.height, x: (r.width - COURT_W * s) / 2, y: TITLE * s + Math.max(0, (r.height - 62 - (COURT_H + TITLE) * s) / 2) });
+  paintScene();
+}
+function toCourt(g, dx = 0, dy = 0) { g.setTransform(geom.d * geom.s, 0, 0, geom.d * geom.s, geom.d * (geom.x + dx), geom.d * (geom.y + dy)); }
+function shape(g, fill, width = 4) { g.fillStyle = fill; g.fill(); if (width) { g.strokeStyle = INKED; g.lineWidth = width; g.lineJoin = "round"; g.stroke(); } }
+function box(g, x, y, w, h, r, fill, width) { g.beginPath(); g.roundRect(x, y, w, h, r); shape(g, fill, width); }
+
+// The parts that never move, on a canvas of their own that is drawn once: chamber walls, pipes and bolts
+function paintScene() {
+  const g = scene.getContext("2d"), top = -geom.y / geom.s, bottom = (geom.h - geom.y) / geom.s, left = -geom.x / geom.s, wide = geom.w / geom.s;
+  toCourt(g);
+  const sky = g.createLinearGradient(0, top, 0, bottom); sky.addColorStop(0, "#1a0d38"); sky.addColorStop(0.5, "#2a1450"); sky.addColorStop(1, "#150a2d");
+  g.fillStyle = sky; g.fillRect(left, top, wide, bottom - top);
+  g.lineCap = "round";
+  for (const [y, up] of [[-TITLE, -1], [COURT_H + 14, 1]]) {                     // pipes behind the walls
+    for (let i = 0; i < 7; i++) {
+      const x = 60 + i * 168, reach = 60 + 46 * ((i * 5) % 4);
+      for (const [w, c] of [[34, INKED], [24, i % 3 ? "#33205f" : "#43297a"], [6, "rgba(255,255,255,.09)"]]) {
+        g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + up * reach); g.quadraticCurveTo(x, y + up * (reach + 40), x + 52, y + up * (reach + 40)); g.lineTo(x + 420, y + up * (reach + 40)); g.stroke();
+      }
+    }
+  }
+  box(g, left - 20, -TITLE, wide + 40, TITLE + 6, 0, "#3a2470", 5);              // the walls
+  box(g, left - 20, COURT_H - 6, wide + 40, 34, 0, "#3a2470", 5);
+  g.fillStyle = "rgba(255,255,255,.08)"; g.fillRect(left, -TITLE + 5, wide, 7); g.fillRect(left, COURT_H, wide, 5);
+  for (let x = left + 24; x < left + wide; x += 74) for (const y of [-TITLE + 24, COURT_H + 14]) { g.beginPath(); g.arc(x, y, 4.5, 0, 6.284); shape(g, "#6a4db3", 2.5); }
+}
+
+const pictures = { me: document.createElement("canvas"), rival: document.createElement("canvas") };
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const INK = { line: hex(INKED), shine: hex("#c4ecff"), joint: hex("#3c92c9"), siA: hex("#7a6fa6"), siB: hex("#685d94"), siShine: hex("#a79cd0") };
+// One pixel for each square of the grid, clear where the etch has been. The rival's wafer is a mirror image.
+function paintWafers() {
+  for (const who of ["me", "rival"]) {
+    const w = match[who].wafer, c = pictures[who], g = c.getContext("2d"), deep = DEPTH_NM / w.nm, row44 = RATE.dry.oxide * DOSE_MIN.dry / w.nm, strip = (w.to - w.from) / w.cells;
+    c.width = deep; c.height = w.cols;
+    const img = g.createImageData(deep, w.cols), at = (r, col) => (r < 1 || col < 0 || col >= w.cols ? -1 : w.grid[r * w.cols + col]);
+    const airNear = (r, col, n) => at(r - n, col) === AIR || at(r + n, col) === AIR || at(r, col - n) === AIR || at(r, col + n) === AIR;
+    for (let r = 1; r <= deep; r++) for (let col = 0; col < w.cols; col++) {
+      const v = at(r, col), inside = col >= w.from && col < w.to; let p;
+      if (v === AIR) p = r > w.film ? [255, 70, 110, 150] : inside ? [0, 0, 0, 0] : [255, 176, 32, 70];      // lost silicon in red, undercut in amber
+      else if (airNear(r, col, 1)) p = [...INK.line, 255];
+      else if (v === OXIDE) {
+        const k = 1 - 0.28 * r / w.film, base = [74 * k + 20, 168 * k + 22, 224 * k + 20];
+        p = [...(airNear(r, col, 2) ? INK.shine : r === w.film ? INK.line : r % row44 === 0 || (inside && (col - w.from) % strip === 0) ? INK.joint : (r + col) % 46 < 5 ? base.map(q => q + 24) : base), 255];
+      } else p = [...(airNear(r, col, 2) ? INK.siShine : (r + col) % 8 === 0 || (r - col + 800) % 8 === 0 ? INK.siB : INK.siA), 255];          // a crystal lattice
+      img.data.set(p, 4 * (col * deep + (who === "me" ? r - 1 : deep - r)));
+    }
+    g.putImageData(img, 0, 0);
+  }
+}
+function line(x1, y1, x2, y2, color, width, dash = []) {
+  ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); ctx.setLineDash([]);
+}
+function text(t, x, y, color, size = 20, font = BODY, edge = 0) {
+  ctx.font = `700 ${size}px ${font}`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  if (edge) { ctx.strokeStyle = INKED; ctx.lineWidth = edge; ctx.lineJoin = "round"; ctx.strokeText(t, x, y); }
+  ctx.fillStyle = color; ctx.fillText(t, x, y);
+}
+function burst(x, y, color, n, fast = 1) { if (REDUCED) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (60 + Math.random() * 190) * fast; fx.sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.3 + Math.random() * 0.35 * fast, size: 4 + Math.random() * 4, color }); } }
+function floating(x, y, t, color) { fx.texts.push({ x: Math.max(110, Math.min(COURT_W - 110, x)), y: Math.max(60, y), t, color, life: 1.1 }); }
+
+// The glow is painted small and scaled up: it is soft anyway, and a slow laptop keeps up
+const haze = document.createElement("canvas"); haze.width = 112; haze.height = 80;
+function drawPlasma(beat) {
+  const g = haze.getContext("2d");
+  g.globalCompositeOperation = "source-over"; g.fillStyle = "#1c0e3a"; g.fillRect(0, 0, 112, 80); g.globalCompositeOperation = "lighter";
+  [["150,70,255", 0.31, 0], ["255,70,170", 0.23, 2], ["70,110,255", 0.27, 4], ["190,80,255", 0.19, 5.3]].forEach(([rgb, v, p], i) => {
+    const q = REDUCED ? p : clock * v + p, x = 56 + Math.sin(q * 1.3 + i) * 19, y = 40 + Math.cos(q) * 27, r = 30 + 4 * beat;
+    const glow = g.createRadialGradient(x, y, 0, x, y, r); glow.addColorStop(0, `rgba(${rgb},${0.3 + 0.16 * beat})`); glow.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = glow; g.fillRect(0, 0, 112, 80);
+  });
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(haze, 0, 0, COURT_W, COURT_H);
+  for (let i = 0; i < 34; i++) {                                                 // free electrons and ions of the plasma
+    const x = FACE_L + 20 + (i * 97.3 + clock * (14 + i % 5 * 9)) % (FACE_R - FACE_L - 40), y = (i * 211.7 + Math.sin(clock * 0.8 + i) * 26 + 900) % COURT_H;
+    ctx.globalAlpha = 0.35 + 0.3 * Math.sin(clock * 2 + i * 1.7); ctx.fillStyle = i % 3 ? "#d9b8ff" : "#8fe3ff"; ctx.beginPath(); ctx.arc(x, y, 1.6 + i % 3, 0, 6.284); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  line(COURT_W / 2, 26, COURT_W / 2, COURT_H - 20, "rgba(239,233,255,.22)", 5, [16, 18]);
+}
+// The coil that drives the plasma glows on the beat
+function drawCoil(beat) {
+  for (const y of [4, COURT_H - 4]) for (let x = FACE_L + 46; x < FACE_R - 30; x += 47) {
+    ctx.beginPath(); ctx.ellipse(x, y, 17, 15, 0, 0, 6.284); if (beat > 0.05) { ctx.strokeStyle = `rgba(255,157,92,${0.35 * beat})`; ctx.lineWidth = 24; ctx.stroke(); }
+    ctx.strokeStyle = INKED; ctx.lineWidth = 12; ctx.stroke(); ctx.strokeStyle = `rgb(255,${Math.round(140 + 70 * beat)},${Math.round(80 + 100 * beat)})`; ctx.lineWidth = 6; ctx.stroke();
+  }
+}
+const CRACKS = [[0, 0, -60, -90, -30, -170, -90, -260], [0, 0, 70, -60, 50, -150, 110, -230], [0, 0, -80, 50, -50, 140, -110, 240], [0, 0, 60, 80, 30, 170, 90, 260], [0, 0, 120, 10], [0, 0, -120, -10]];
+function drawWafer(who) {
+  const s = match[who], w = s.wafer, right = who === "me", x = right ? FACE_R : 0, deep = DEPTH_NM * K, y0 = w.from * NM * K, y1 = w.to * NM * K, film = w.film * NM;
+  const at = nm => (right ? FACE_R + nm * K : FACE_L - nm * K), mid = at(film / 2), size = (y1 - y0) / w.cells;
+  const hole = ctx.createLinearGradient(at(0), 0, at(DEPTH_NM), 0); hole.addColorStop(0, "#1a0c36"); hole.addColorStop(1, "#080412");
+  ctx.fillStyle = hole; ctx.fillRect(x, 0, deep, COURT_H);
+  // the etch itself, drawn behind the wafer so that it fills the exact shape of the trench
+  for (const b of fx.beams) if (b.who === who) {
+    const y = y0 + b.cell * size, beam = ctx.createLinearGradient(at(0), 0, at(DEPTH_NM), 0); beam.addColorStop(0, "rgba(192,139,255,.95)"); beam.addColorStop(1, "rgba(255,120,220,.55)");
+    ctx.globalAlpha = b.life; ctx.fillStyle = beam; ctx.fillRect(x, y, deep, size);
+    for (let i = 0; i < 6; i++) { const q = (1 - b.life) * 1.5 + (i % 3) * 0.16; if (q < 1) text("+", at(q * DEPTH_NM), y + (i + 0.5) * size / 6, "#fff", 24, BIG); }
+    ctx.globalAlpha = 1;
+  }
+  for (const p of fx.pools) if (p.who === who) {
+    const pool = ctx.createLinearGradient(at(0), 0, at(film), 0); pool.addColorStop(0, "rgba(53,224,196,.55)"); pool.addColorStop(1, "rgba(24,150,170,.95)");
+    ctx.globalAlpha = Math.min(1, p.life * 1.6); ctx.fillStyle = pool; ctx.fillRect(x, 0, deep, COURT_H);
+    ctx.strokeStyle = "rgba(225,255,249,.75)"; ctx.lineCap = "round";
+    for (let i = 0; i < 7; i++) {                                                // swirls in the liquid: this etch makes no gas, so no bubbles
+      const y = y0 + (i + 0.5) * (y1 - y0) / 7, go = (1.4 - p.life) * 5; ctx.lineWidth = 2 + i % 3; ctx.beginPath();
+      for (let q = 0.12; q < 0.88; q += 0.06) ctx.lineTo(at(film * q), y + Math.sin(q * 11 + go + i * 1.9) * 11);
+      ctx.stroke();
+    }
+    ctx.lineCap = "butt";
+    ctx.globalAlpha = 1;
+  }
+  ctx.imageSmoothingEnabled = false; ctx.drawImage(pictures[who], x, 0, deep, COURT_H);
+  const mx = right ? FACE_R - 13 : FACE_L - 3, metal = ctx.createLinearGradient(mx, 0, mx + 16, 0);             // the chromium mask
+  metal.addColorStop(0, "#fff6c9"); metal.addColorStop(0.4, "#ffd447"); metal.addColorStop(1, "#c4840f");
+  box(ctx, mx, -10, 16, y0 + 10, 5, metal); box(ctx, mx, y1, 16, COURT_H - y1 + 10, 5, metal);
+  const lim = match.rec.uMax * K;
+  for (const y of [y0 - lim, y1 + lim]) { if (right) line(at(0), y, at(film), y, INKED, 6); line(at(0), y, at(film), y, right ? "#ffd447" : "rgba(255,212,71,.45)", 3, [10, 8]); }
+  if (right) {
+    text(`limit ${match.rec.uMax} nm`, mid, y0 - lim + 15, "#fff6c9", 18, BODY, 4);
+    if (match.phase === 1 && measure(w).left > match.rec.uMax) {                 // the guide of phase 1
+      const sx = at(film - match.rec.uMax); line(sx, y0, sx, y1, INKED, 7); line(sx, y0, sx, y1, COLOR.wet, 4, [5, 8]);
+      text("wet after the dots", mid, y1 + 24, COLOR.wet, 18, BODY, 5);
+    }
+    text("oxide", mid, COURT_H - 58, "#eaf8ff", 18, BODY, 4); text("silicon", at((film + DEPTH_NM) / 2), COURT_H - 58, "#efe9ff", 18, BODY, 4);
+  }
+  if (scrap && scrap.who === who) {
+    ctx.fillStyle = "rgba(70,6,28,.55)"; ctx.fillRect(x, 0, deep, COURT_H);
+    ctx.save(); ctx.translate(x + deep / 2, COURT_H / 2); ctx.lineCap = "round";
+    for (const [color, width] of [[INKED, 9], ["#ff8fa5", 3]]) { ctx.strokeStyle = color; ctx.lineWidth = width; for (const c of CRACKS) { ctx.beginPath(); for (let i = 0; i < c.length; i += 2) ctx.lineTo(c[i], c[i + 1]); ctx.stroke(); } }
+    ctx.restore();
+    text("RUINED", x + deep / 2, COURT_H / 2 - 24, "#ff5d7a", 46, BIG, 10); text(scrap.why, x + deep / 2, COURT_H / 2 + 26, "#fff", 21, BODY, 7);
+  } else if (match.winner === who && ending) {
+    const q = (1.4 - ending) * 1.3, shine = ctx.createLinearGradient(x + deep * (q - 0.3), 0, x + deep * (q + 0.1), 60);
+    shine.addColorStop(0, "rgba(255,255,255,0)"); shine.addColorStop(0.5, "rgba(255,255,255,.5)"); shine.addColorStop(1, "rgba(255,255,255,0)"); ctx.fillStyle = shine; ctx.fillRect(x, 0, deep, COURT_H);
+    text("CLEAN!", x + deep / 2, COURT_H / 2, "#58e08e", 52, BIG, 11);
+  }
+}
+// A cleanroom technician holds each paddle, and the eyes follow the ball
+function drawPlayer(who) {
+  const s = match[who], me = who === "me", dir = me ? 1 : -1, h = PAD_H[who], px = PAD_X, b = match.ball, beat = music.pulse();
+  const upset = scrap && scrap.who === who || match.winner && match.winner !== who, glad = !upset && (match.winner === who || fx.glad[who] > 0);
+  ctx.save(); ctx.translate(me ? FACE_L : FACE_R, s.y); ctx.scale(dir, 1); ctx.lineCap = "round";
+  for (const y of [-24, 24]) for (const [w, c] of [[14, INKED], [8, "#e4dcfb"]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(18, y * 0.5); ctx.quadraticCurveTo(26, y, px - 6, y); ctx.stroke(); }
+  const bob = REDUCED ? 0 : -3 * beat;
+  box(ctx, 2, -31 + bob, 36, 60, 17, "#f6f2ff", 4);                              // the hood
+  box(ctx, 9, -20 + bob, 31, 21, 9, COLOR[who], 3.5);                            // the goggles
+  ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.fillRect(13, -17 + bob, 9, 4);
+  const look = b ? Math.max(-3.5, Math.min(3.5, (b.y - s.y) / 55)) : 0;
+  ctx.fillStyle = ctx.strokeStyle = INKED; ctx.lineWidth = 3;
+  for (const ex of [19, 31]) {
+    ctx.beginPath();
+    if (upset) { ctx.moveTo(ex - 3, -12 + bob); ctx.lineTo(ex + 3, -6 + bob); ctx.moveTo(ex + 3, -12 + bob); ctx.lineTo(ex - 3, -6 + bob); ctx.stroke(); }
+    else if (glad) { ctx.arc(ex, -6 + bob, 4, Math.PI, 0); ctx.stroke(); }
+    else { ctx.arc(ex, -9 + look + bob, 3.4, 0, 6.284); ctx.fill(); }
+  }
+  ctx.strokeStyle = "#a99cc9"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(14, 11 + bob); ctx.lineTo(34, 11 + bob); ctx.moveTo(15, 18 + bob); ctx.lineTo(33, 18 + bob); ctx.stroke();      // the face mask
+  ctx.globalAlpha = 0.22; ctx.fillStyle = COLOR[s.etch]; for (const m of [7, 13]) { ctx.beginPath(); ctx.roundRect(px - PAD_W / 2 - m, -h / 2 - m, PAD_W + 2 * m, h + 2 * m, 7 + m); ctx.fill(); } ctx.globalAlpha = 1;      // its glow
+  box(ctx, px - PAD_W / 2, -h / 2, PAD_W, h, 7, COLOR[s.etch], 4);
+  ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.fillRect(px - 3.5, -h / 2 + 10, 3, h - 20);
+  for (const y of [-24, 24]) { ctx.beginPath(); ctx.arc(px - 5, y, 8, 0, 6.284); shape(ctx, COLOR[who], 3.5); }
+  ctx.restore();
+}
+function drawBall(b) {
+  const n = fx.trail.length, r = BALL_R + 3;
+  fx.trail.forEach((p, i) => { ctx.globalAlpha = 0.5 * i / n; ctx.fillStyle = COLOR[b.etch]; ctx.beginPath(); ctx.arc(p.x, p.y, r * (0.25 + 0.65 * i / n), 0, 6.284); ctx.fill(); });
+  ctx.globalAlpha = 1; ctx.save(); ctx.translate(b.x, b.y); ctx.fillStyle = COLOR[b.etch]; ctx.globalAlpha = 0.2; for (const m of [1.9, 2.5]) { ctx.beginPath(); ctx.arc(0, 0, r * m, 0, 6.284); ctx.fill(); } ctx.globalAlpha = 1; ctx.beginPath();
+  if (b.etch === "dry") {                                                        // an ion
+    for (let i = 0; i < 20; i++) { const a = i * Math.PI / 10 + clock * 5, q = i % 2 ? r * 1.02 : r * 1.55; ctx.lineTo(Math.cos(a) * q, Math.sin(a) * q); }
+    ctx.closePath(); shape(ctx, COLOR.dry, 4); text("+", 0, 1, "#fff", 25, BIG, 5);
+  } else if (b.etch === "wet") {                                                 // a drop of HF, its tail behind it
+    ctx.rotate(Math.atan2(b.vy, b.vx)); ctx.arc(0, 0, r * 1.12, -2.2, 2.2); ctx.quadraticCurveTo(-r * 1.5, r * 0.45, -r * 2.5, 0); ctx.quadraticCurveTo(-r * 1.5, -r * 0.45, Math.cos(-2.2) * r * 1.12, Math.sin(-2.2) * r * 1.12);
+    ctx.closePath(); shape(ctx, COLOR.wet, 4); ctx.beginPath(); ctx.arc(4, -5, 4, 0, 6.284); ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fill();
+  } else { ctx.arc(0, 0, r, 0, 6.284); shape(ctx, "#efe9ff", 4); }
+  ctx.restore();
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const j = fx.shake > 0 && !REDUCED ? 26 * fx.shake : 0, beat = music.pulse();
+  toCourt(ctx, (Math.random() - 0.5) * j, (Math.random() - 0.5) * j);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, COURT_W, COURT_H); ctx.clip();
+  drawPlasma(beat); drawCoil(beat); drawWafer("rival"); drawWafer("me");
+  if (match.ball) drawBall(match.ball);
+  drawPlayer("rival"); drawPlayer("me");
+  for (const p of fx.sparks) { ctx.globalAlpha = Math.min(1, p.life * 3); ctx.fillStyle = p.color; ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size); }
+  for (const t of fx.texts) { ctx.globalAlpha = Math.min(1, t.life * 2); text(t.t, t.x, t.y, t.color, 24, BIG, 7); }
+  ctx.restore();
+  ctx.strokeStyle = INKED; ctx.lineWidth = 6; ctx.strokeRect(0, 0, COURT_W, COURT_H);
+  text("RIVAL'S TRENCH", FACE_L / 2, -26, COLOR.rival, 25, BIG, 7); text("YOUR TRENCH", FACE_R + FACE_L / 2, -26, COLOR.me, 25, BIG, 7);
+}
+
+/* ----- the loop ----- */
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+  if (screen === "playing") {
+    const me = match.me, dir = (keys.has("down") ? 1 : 0) - (keys.has("up") ? 1 : 0);
+    if (dir) { target = null; me.y = clampPad(me.y + dir * KEY_SPEED * dt, "me"); }
+    else if (target !== null) { const d = target - me.y; me.y = clampPad(me.y + Math.sign(d) * Math.min(Math.abs(d), 2600 * dt), "me"); }
+    if (match.ball) { fx.trail.push({ x: match.ball.x, y: match.ball.y }); if (fx.trail.length > 12) fx.trail.shift(); }
+    for (let left = dt; left > 1e-6; left -= 1 / 120) step(match, Math.min(left, 1 / 120)).forEach(onEvent);
+    if (scrap && (scrap.t -= dt) <= 0) { if (!match.winner) { newWaferFor(match, scrap.who); paintWafers(); } scrap = null; updatePanel(); }
+    if (ending && (ending -= dt) <= 0) { ending = 0; finish(); }
+  }
+  for (const p of fx.sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 320 * dt; p.life -= dt; }
+  for (const t of fx.texts) { t.y -= 34 * dt; t.life -= dt; }
+  if (!REDUCED) clock += dt;
+  for (const q of fx.beams) q.life -= 1.7 * dt;
+  for (const q of fx.pools) q.life -= dt;
+  for (const who of ["me", "rival"]) fx.glad[who] -= dt;
+  fx.shake = Math.max(0, fx.shake - dt);
+  for (const k of ["sparks", "texts", "beams", "pools"]) fx[k] = fx[k].filter(o => o.life > 0);
+  draw(); requestAnimationFrame(loop);
+}
+
+/* =====================================================================
+   SOUND: an original song and every effect, made live with Web Audio
+   ===================================================================== */
+const VOLUME = 0.76;
+let AC = null, master, musicBus, muffle, sfxBus, echo, noiseBuf, muted = false;
+const mtof = m => 440 * 2 ** ((m - 69) / 12);
+function initAudio() {                        // browsers allow sound only after the first input
+  if (AC) return true;
+  const Ctor = window.AudioContext || window.webkitAudioContext;
+  if (!Ctor) return false;
+  AC = new Ctor();
+  const comp = AC.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
+  master = AC.createGain(); master.gain.value = muted ? 0 : VOLUME; master.connect(comp);
+  // the last stage rounds off peaks, so the output can never clip
+  const soft = AC.createWaveShaper(); soft.curve = Float32Array.from({ length: 2049 }, (_, i) => { const x = i / 1024 - 1, a = Math.abs(x); return a < 0.7 ? x : Math.sign(x) * (0.7 + 0.28 * Math.tanh((a - 0.7) / 0.28)); });
+  comp.connect(soft); soft.connect(AC.destination);
+  muffle = AC.createBiquadFilter(); muffle.type = "lowpass"; muffle.frequency.value = 18000; muffle.connect(master);
+  musicBus = AC.createGain(); musicBus.gain.value = 0; musicBus.connect(muffle);
+  sfxBus = AC.createGain(); sfxBus.gain.value = 1.35; sfxBus.connect(master);
+  echo = AC.createGain(); echo.gain.value = 0.28;
+  const d = AC.createDelay(1), fb = AC.createGain(), f = AC.createBiquadFilter();
+  d.delayTime.value = 45 / 132; fb.gain.value = 0.36; f.type = "lowpass"; f.frequency.value = 2400;      // a dotted eighth at 132 BPM
+  echo.connect(d); d.connect(f); f.connect(fb); fb.connect(d); f.connect(muffle);
+  noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+  const n = noiseBuf.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+  return true;
+}
+function tone(dest, type, f, t, dur, vol, o = {}) {
+  const osc = AC.createOscillator(), g = AC.createGain(), a = o.attack || 0.004;
+  osc.type = type; osc.frequency.setValueAtTime(f, t);
+  if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + (o.slide || dur));
+  if (o.detune) osc.detune.value = o.detune;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+  osc.connect(g); g.connect(dest); if (o.echo) g.connect(echo);
+  osc.start(t); osc.stop(t + a + dur + 0.03);
+}
+function hiss(dest, type, f, t, dur, vol, o = {}) {
+  const src = AC.createBufferSource(), flt = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = noiseBuf; src.loop = true; flt.type = type; flt.Q.value = o.q || 0.8; flt.frequency.setValueAtTime(f, t);
+  if (o.to) flt.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.004 + dur);
+  src.connect(flt); flt.connect(g); g.connect(dest); src.start(t, Math.random() * 0.5); src.stop(t + dur + 0.05);
+}
+// The song: a rolling synth bass in D minor. The hook answers itself like a rally, and it comes back in harmony:
+// 8 chords of 16 steps, played twice, so 16 bars in all
+const CHORDS = [[38, 0, 3, 7], [34, 0, 4, 7], [41, 0, 4, 7], [36, 0, 4, 7], [38, 0, 3, 7], [34, 0, 4, 7], [43, 0, 3, 7], [45, 0, 4, 7]];   // Dm Bb F C Dm Bb Gm A
+const BASS = [1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 2, 2];                 // 1 = root, 2 = the octave above
+const HOOK = new Map([[0,74,2],[4,81,2],[8,77,2],[12,76,3],[16,74,2],[20,82,2],[24,77,2],[28,74,3],[32,72,2],[36,81,2],[40,77,2],[44,76,3],[48,76,2],[52,79,2],[56,72,2],[60,76,3],
+  [64,74,2],[68,81,2],[72,86,2],[76,84,3],[80,82,2],[84,81,2],[88,77,2],[92,74,3],[96,79,2],[100,82,2],[104,86,2],[108,82,3],[112,81,2],[116,85,2],[120,88,3],[124,81,3]].map(h => [h[0], h]));
+function songStep(step, t, sd, energy) {
+  const s = step % 16, bar = (step >> 4) % 16, again = bar > 7, fill = bar % 8 === 7 && s > 11, [root, ...tones] = CHORDS[bar % 8];
+  if (s % 4 === 0) { tone(musicBus, "sine", 145, t, 0.2, 0.72, { to: 44, slide: 0.09 }); hiss(musicBus, "highpass", 3500, t, 0.01, 0.1); }
+  if (s === 4 || s === 12 || fill) { hiss(musicBus, "bandpass", 1900, t, 0.13, fill ? 0.16 + 0.05 * (s - 12) : 0.3, { q: 0.9 }); tone(musicBus, "triangle", 210, t, 0.07, 0.12, { to: 150 }); }
+  if (s % 4 === 2) hiss(musicBus, "highpass", 8800, t, energy > 0 ? 0.07 : 0.03, 0.11);
+  if (energy > 1 && s % 2) hiss(musicBus, "highpass", 10000, t, 0.015, 0.05);
+  if (BASS[s]) { const f = mtof(root + (BASS[s] === 2 ? 12 : 0)); tone(musicBus, "sawtooth", f, t, sd * 0.9, 0.12); tone(musicBus, "sine", f, t, sd, 0.26); }
+  if (s % 8 === 0) tones.forEach(n => tone(musicBus, "sawtooth", mtof(root + 24 + n), t, sd * 6, 0.02, { attack: 0.05, detune: 7 }));
+  if (s % 2 === 0 || (again && energy > 0)) tone(musicBus, "triangle", mtof(root + (s % 4 === 3 ? 36 : 24) + tones[(again ? step : step >> 1) % 3]), t, sd * 1.2, again ? 0.055 : 0.07, { echo: true });
+  const h = HOOK.get(step % 128);
+  if (h && (energy > 0 || step % 128 >= 64)) { const f = mtof(h[1]), dur = sd * h[2]; tone(musicBus, "square", f, t, dur, 0.09, { attack: 0.006, echo: true }); tone(musicBus, "sawtooth", f, t, dur, 0.06, { attack: 0.006, detune: 8 });
+    if (again && energy > 0) {                 // the nearest chord note below the hook
+      const low = [-12, 0, 12, 24, 36].flatMap(o => tones.map(n => root + o + 12 + n)).filter(m => m < h[1] - 2).sort((a, b) => b - a)[0];
+      tone(musicBus, "square", mtof(low), t, dur, 0.035, { attack: 0.006 });
+    } }
+}
+const beats = []; let lastBeat = -1;
+const music = {
+  timer: null, step: 0, next: 0, on: false,
+  start() {
+    if (!initAudio()) return;
+    AC.resume().catch(() => {}); this.fade(0.75, 0.05);
+    if (this.on) return;
+    Object.assign(this, { on: true, step: 0, next: AC.currentTime + 0.1 }); beats.length = 0;
+    clearInterval(this.timer); this.timer = setInterval(() => this.schedule(), 25);
+  },
+  stop() { if (!this.on) return; this.on = false; clearInterval(this.timer); this.fade(0.0001, 0.35); },
+  fade(to, s) { const g = musicBus.gain, now = AC.currentTime; g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(to, now + s); },
+  schedule() {
+    muffle.frequency.setTargetAtTime(screen === "playing" ? 18000 : 650, AC.currentTime, 0.12);       // muffled behind a card
+    const sd = 15 / Math.min(150, 126 + 6 * Math.min(4, match.phase)), left = measure(match.me.wafer).left;
+    if (this.next < AC.currentTime) this.next = AC.currentTime + 0.05;            // after a stall, do not play the missed notes at once
+    while (this.next < AC.currentTime + 0.12) {
+      if (this.step % 4 === 0) beats.push(this.next);
+      songStep(this.step, this.next, sd, left <= match.rec.film / 2 ? 2 : left < match.rec.film ? 1 : 0);
+      this.step++; this.next += sd;
+    }
+  },
+  pulse() {                                    // 1 on the beat, falling to 0: the plasma glows with it
+    if (!AC || !this.on) return 0;
+    while (beats.length && beats[0] <= AC.currentTime) lastBeat = beats.shift();
+    return REDUCED ? 0 : Math.exp(-(AC.currentTime - lastBeat) * 6);
+  }
+};
+const play = fn => (...a) => { if (initAudio()) { AC.resume().catch(() => {}); fn(AC.currentTime, ...a); } };
+const sfx = {
+  wall: play(t => tone(sfxBus, "square", 330, t, 0.09, 0.17)),
+  // each hit plays a note of the chord: plasma buzzes, HF plops, and the rival sounds an octave lower
+  hit: play((t, who, etch) => {
+    const [root, ...tones] = CHORDS[(Math.max(0, music.step - 1) >> 4) % 8], f = mtof(root + (who === "me" ? 36 : 24) + tones[Math.floor(Math.random() * 3)]);
+    if (etch === "wet") tone(sfxBus, "sine", f * 0.7, t, 0.16, 0.5, { to: f * 1.5, slide: 0.09 });
+    else { tone(sfxBus, "square", f, t, 0.15, 0.22); tone(sfxBus, "sawtooth", f * 2, t, 0.07, 0.12, { to: f }); }
+    tone(sfxBus, "sine", 170, t, 0.07, 0.5, { to: 70 });
+  }),
+  mask: play(t => { tone(sfxBus, "triangle", 1568, t, 0.3, 0.34); tone(sfxBus, "triangle", 2349, t, 0.22, 0.2); tone(sfxBus, "sine", 4186, t, 0.12, 0.1); }),
+  pick: play((t, etch) => tone(sfxBus, "triangle", etch === "wet" ? 880 : 1175, t, 0.14, 0.34, { to: etch === "wet" ? 587 : 1568 })),
+  etch: play((t, etch, who) => {
+    const v = who === "me" ? 1 : 0.5;
+    if (etch === "dry") { hiss(sfxBus, "bandpass", 5200, t, 0.4, 0.8 * v, { to: 700, q: 1.6 }); tone(sfxBus, "sawtooth", 1100, t, 0.34, 0.24 * v, { to: 110 }); }
+    else for (let i = 0; i < 5; i++) tone(sfxBus, "sine", 300 + 130 * i, t + i * 0.05, 0.08, 0.2 * v, { to: 520 + 190 * i });      // a gurgle
+  }),
+  scrap: play((t, who) => { const v = who === "me" ? 1 : 0.35; tone(sfxBus, "sawtooth", 220, t, 0.5, 0.24 * v, { to: 48 }); hiss(sfxBus, "highpass", 3200, t, 0.35, 0.36 * v); [2093, 2637, 3322].forEach((f, i) => tone(sfxBus, "triangle", f, t + 0.03 + i * 0.05, 0.12, 0.12 * v, { to: f * 0.7 })); }),
+  clean: play((t, who) => (who === "me" ? [74, 77, 81, 86] : [69, 65, 62]).forEach((m, i) => tone(sfxBus, "triangle", mtof(m), t + i * 0.08, 0.32, 0.2, { echo: true }))),
+  win: play(t => [[74, 78, 81], [76, 79, 83], [78, 81, 86], [86, 90, 93]].forEach((ch, i) => ch.forEach(m => tone(sfxBus, "sawtooth", mtof(m), t + i * 0.16, i === 3 ? 1.1 : 0.18, 0.06, { echo: true })))),
+  lose: play(t => [74, 70, 67, 62, 57].forEach((m, i) => tone(sfxBus, "square", mtof(m), t + i * 0.13, 0.22, 0.08, { echo: true })))
+};
+function toggleSound() {
+  muted = !muted; if (master) master.gain.setTargetAtTime(muted ? 0 : VOLUME, AC.currentTime, 0.01);
+  $("btnSound").textContent = muted ? "Sound off (M)" : "Sound on (M)";
+}
+document.addEventListener("visibilitychange", () => { if (AC && document.hidden) AC.suspend().catch(() => {}); });
+
+/* =====================================================================
+   INPUT
+   ===================================================================== */
+const courtY = e => (e.clientY - canvas.getBoundingClientRect().top - geom.y) / geom.s;
+canvas.addEventListener("pointermove", e => { target = clampPad(courtY(e), "me"); });
+canvas.addEventListener("pointerdown", e => {
+  target = clampPad(courtY(e), "me");
+  if (e.pointerType === "mouse" && e.button === 0) setEtch(match.me.etch === "dry" ? "wet" : "dry");      // a click changes the etch
+});
+$("btnDry").addEventListener("click", () => setEtch("dry"));
+$("btnWet").addEventListener("click", () => setEtch("wet"));
+$("btnPause").addEventListener("click", () => (screen === "paused" ? resume() : pause()));
+$("btnRestart").addEventListener("click", () => startRun());
+$("btnSound").addEventListener("click", toggleSound);
+$("ovMain").addEventListener("click", next);
+$("ovOther").addEventListener("click", () => { if (cardReady()) startRun(screen === "over" ? "level" : "endless"); });
+document.addEventListener("click", e => { const b = e.target.closest("button"); if (b && e.detail > 0) b.blur(); });   // give the keys back to the game
+const MOVE = { arrowup: "up", w: "up", arrowdown: "down", s: "down" };
+window.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (MOVE[k]) { e.preventDefault(); keys.add(MOVE[k]); return; }
+  if (e.code === "Space") {
+    if (document.activeElement?.closest("button")) return;                      // a button reached with Tab keeps its space
+    e.preventDefault(); if (e.repeat) return;
+    screen === "playing" ? setEtch(match.me.etch === "dry" ? "wet" : "dry") : next();
+  } else if (e.repeat) return;
+  else if (k === "1") setEtch("dry");
+  else if (k === "2") setEtch("wet");
+  else if (k === "p") screen === "paused" ? resume() : pause();
+  else if (k === "r") startRun();
+  else if (k === "m") toggleSound();
+});
+window.addEventListener("keyup", e => { const m = MOVE[e.key.toLowerCase()]; if (m) keys.delete(m); });
+window.addEventListener("blur", () => { keys.clear(); pause(); });
+window.addEventListener("resize", resize);
+
+/* =====================================================================
+   MODEL CHECK: known values and limits, run on the functions above
+   ===================================================================== */
+(function modelCheck() {
+  const fresh = (film = 136) => newWafer(3, film, 1000), dry = fresh(), wet = fresh(), over = newWafer(1, 88, 1000, NM, 80, 200, 400);
+  etchDry(dry, 1); etchWet(wet); etchWet(wet);
+  for (let i = 0; i < 3; i++) etchDry(over, 0);
+  const w = measure(wet), thin = fresh(20); etchWet(thin); etchWet(thin);
+  // slide 36: a 1.0 µm opening (measured on the drawing), etched wet to 5.8 µm in 29 steps
+  const deep = newWafer(1, 7000, 1e9, 25, 1000, 16000, 8000);
+  for (let i = 0; i < 29; i++) etchWet(deep, 200 / RATE.wet.oxide);
+  const d = measure(deep), wide = 1 + 2 * d.under / 1000;
+  let n = 0; while (deep.grid[(n + 1) * deep.cols + deep.from - n - 1] === AIR) n++;      // from the corner of the mask at 45°
+  const slant = n * Math.SQRT2 * deep.nm / 1000;
+  const rows = [
+    ["1 min of plasma on oxide: 44 nm", `${136 - oxideIn(dry, 1)} nm`, oxideIn(dry, 1) === 92],
+    ["The plasma leaves straight walls", `${measure(dry).under} nm`, measure(dry).under === 0],
+    ["1 min of plasma on silicon: 95 nm", `${measure(over).silicon} nm`, Math.abs(measure(over).silicon - 95) <= NM],
+    ["24 s of HF: 40 nm deep, 40 nm undercut", `${136 - w.left}, ${w.under} nm`, w.left === 96 && w.under === 40],
+    ["HF stops at silicon", `${measure(thin).silicon} nm`, measure(thin).silicon === 0 && measure(thin).left === 0],
+    ["Slide 36: 5.8 µm deep, 12.5 µm wide", `${wide.toFixed(1)} µm`, Math.abs(7000 - d.left - 5800) <= 50 && Math.abs(wide / 12.5 - 1) < 0.02],
+    ["The same etch at 45°: 5.8 µm", `${slant.toFixed(1)} µm`, Math.abs(slant / 5.8 - 1) < 0.05]
+  ];
+  $("checks").innerHTML = rows.map(([a, b, ok]) => `<tr><td>${a}</td><td>${b}</td><td class="${ok ? "pass" : "fail"}">${ok ? "PASS" : "FAIL"}</td></tr>`).join("");
+  $("rates").innerHTML = `<tr><th>nm/min</th><th>Oxide</th><th>Silicon</th><th>Cr mask</th></tr>
+    <tr><td>Dry, CF₄ + O₂</td><td>${RATE.dry.oxide}</td><td>${RATE.dry.silicon}</td><td>&lt; 1.3</td></tr>
+    <tr><td>Wet, 5:1 BHF</td><td>${RATE.wet.oxide}</td><td>${RATE.wet.silicon}</td><td>0</td></tr>`;
+})();
+
+resize(); paintWafers(); updatePanel(); showCard(); requestAnimationFrame(loop);
+<\/script>
+</body>
+</html>
+</script>
+
 <script>
 (() => {
 'use strict';
 const LEVELS = {
   chameleon: { key: '1', name: 'Bragg or Be Eaten', topic: 'photonic crystals (week 5)' },
-  skyrmion: { key: '2', name: 'Skyrmion Hit', topic: 'the skyrmion Hall effect (week 3)' }
+  skyrmion: { key: '2', name: 'Skyrmion Hit', topic: 'the skyrmion Hall effect (week 3)' },
+  etch: { key: '3', name: 'Etch Pong', topic: 'dry and wet etching (week 2)' }
 };
 const $ = id => document.getElementById(id);
 let frame = null, last = null;

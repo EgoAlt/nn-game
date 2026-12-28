@@ -2,7 +2,7 @@
 
 Browser game for the Nanotechnologies and Nanoelectronics final project (IST, 2026/27). Each level is built on a nanoscale effect from a different week of the course. The game runs in the browser with no install and no build step.
 
-**Project rule: the whole game is one HTML file.** The course takes a single HTML file as the project file, so every level, every check, the code, the art and the sound go inside it. Nothing may need a second file, a package or an install. That file is `index.html`. It opens on a menu, and today it holds two levels.
+**Project rule: the whole game is one HTML file.** The course takes a single HTML file as the project file, so every level, every check, the code, the art and the sound go inside it. Nothing may need a second file, a package or an install. That file is `index.html`. It opens on a menu, and today it holds three levels.
 
 ## Levels
 
@@ -10,6 +10,7 @@ Browser game for the Nanotechnologies and Nanoelectronics final project (IST, 20
 |---|---|---|
 | 1. Bragg or Be Eaten | 5, photonic crystals | Bragg reflection from the guanine lattice in panther chameleon skin |
 | 2. Skyrmion Hit | 3, spintronics | The skyrmion Hall effect: a skyrmion pushed by a current veers sideways |
+| 3. Etch Pong | 2, nanofabrication | Etching: a plasma digs straight down, and a liquid digs in every direction |
 
 Each level sits whole inside `index.html`, in its own `<script type="text/html">` block. The menu opens a level in a frame, so its code, styles and sound never touch another level. The comment at the top of the file says how to add a level.
 
@@ -64,6 +65,38 @@ Sources: T. Gomes, NN week 3 lecture, slides 53, 54, 59 and 61. A. A. Thiele, *P
 
 The layout uses the utility classes of Tailwind CSS 3 (MIT license). The rules this level needs are written into the file.
 
+### 3. Etch Pong
+
+You and a rival play Pong between two wafers. A ball that you send past the rival into the opening on the right etches your trench. A ball that the rival sends past you etches the rival's trench, on the left. A ball that lands on the chromium bounces back and etches nothing. The trench goes through a film of silicon oxide, under a chromium mask, and must stop at the silicon. The first clean trench wins the phase.
+
+You choose what your next hit sends:
+
+- **Dry** is a plasma. It digs 44 nm straight down, but only in the strip where the ball lands. It etches silicon about twice as fast as oxide.
+- **Wet** is buffered HF. It digs 20 nm in every direction, in the whole trench. It does not etch silicon.
+
+A wafer is ruined when the undercut passes its limit, or when more than 5 nm of silicon is lost. Three ruined wafers lose the match. The way to win is to start dry, and to go wet when the oxide left is no more than the undercut you may still make.
+
+Phase 1 (136 nm of oxide, 100 nm of undercut allowed) says which etch to use. Phase 2 (140 nm and 60 nm) does not, and the depth for the change is different. Clearing phase 2 clears the level. In endless mode the film, the width and the limit are drawn at random for each match, and the rival gets better. The browser's local storage keeps your best run.
+
+**Sound and art.** The song, the effects and all the drawing are made live in code, as in the other levels.
+
+Keys: up and down arrows (or W and S) or the mouse to move, 1 for dry, 2 for wet, space or a click to change between them, P to pause, R to restart, M to mute.
+
+**Physics.** The wafer is a grid of 2 nm squares, and each ball removes squares by the rates of Williams, Gupta and Wasilik:
+
+    h = R t,   u = (1 − A) h,   S = R_oxide / R_Si
+
+| Rate (nm/min) | Thermal oxide | (100) silicon | Evaporated Cr |
+|---|---|---|---|
+| Dry, CF₄ + O₂ plasma | 44 | 95 | under 1.3 |
+| Wet, 5:1 buffered HF | 100 | 0 | 0 |
+
+A dry ball is 1 min of plasma and a wet ball is 12 s of HF. The anisotropy is A = 1 for dry and A = 0 for wet. These are the ideal cases of slide 35, because the paper gives no anisotropy. The game takes the chromium rate as zero.
+
+The paddles, the bouncing balls, the dose of a ball and the limits are game choices. Real ions do not bounce, and a real plasma etches the whole trench at once.
+
+Sources: M. Piccardo, NN week 2 lecture, slides 35 and 36. K. R. Williams, K. Gupta and M. Wasilik, *J. Microelectromech. Syst.* 12, 761 (2003), tables II, III and V.
+
 ## Run it locally
 
 Open `index.html` in a browser. The fonts load from Google Fonts. Without a network connection the page uses system fonts instead and still plays.
@@ -93,3 +126,11 @@ Level 2 checks seven:
 - the full dissipation term, D = 2π(R/Δ + Δ/R), changes the 50 nm angle by less than 0.5°;
 - the drift is zero at the edge, and zero for Q = 0;
 - for a small tilt, the glass lens moves the spot 1.52 times less than air does.
+
+Level 3 checks seven:
+
+- one minute of plasma removes 44 nm of oxide and leaves no undercut;
+- one minute of plasma removes 95 nm of silicon, to within one 2 nm square;
+- 24 s of HF digs 40 nm down and 40 nm under the mask, and it stops at silicon;
+- a long wet etch, 5.8 µm deep through a 1.0 µm opening, comes out 12.6 µm wide, against the 12.5 µm on slide 36. The opening was measured on the slide's drawing;
+- the same etch reaches 5.8 µm at 45° too, to within 5%.
