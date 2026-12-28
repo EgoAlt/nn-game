@@ -42,9 +42,9 @@ Source: J. Teyssier, S. V. Saenko, D. van der Marel, M. C. Milinkovitch, "Photon
 
 ### 2. Skyrmion Hit
 
-Dinis designed this level. A current pushes a skyrmion up a track toward a spinning disk, and you land it on a free spot of the rim. The skyrmion veers sideways as it moves, and small ones veer more. The game deals the size of each shot (radius 50, 100 or 200 nm). You choose the start position, the sign of Q and the moment to launch. Landing on another skyrmion costs one of three lives.
+Dinis designed this level. A current pushes a skyrmion up a track toward a spinning disk, and you land it on a free spot of the rim. The skyrmion veers sideways as it moves, and small ones veer more. The game deals the size of each shot, a radius from 50 to 200 nm. You choose the start position, the sign of Q and the moment to launch. Landing on another skyrmion costs one of three lives.
 
-Phase 1 shows the path and marks the landing spot green when it will be free. Phase 2 hides both, so you judge the drift from the size. Clearing phase 2 clears the level. Endless mode goes on: the disk speeds up, and from phase 3 it swings back and forth.
+Phase 1 shows the path and its angle, and marks the landing spot green when it will be free. Its first three shots are 50, 200 and 100 nm. Phase 2 hides the path, the angle and the mark, so you judge the drift from the size. Clearing phase 2 clears the level. Endless mode goes on: the disk speeds up, and from phase 3 it swings back and forth.
 
 Keys: space to launch, left and right arrows to move the start, Q to reverse the field, S to swap in an SAF pair (two per phase), R to restart, M to mute. A mouse or a finger works too: drag along the launch line, and click or tap above it to launch.
 
@@ -54,7 +54,9 @@ Keys: space to launch, left and right arrows to move the start, Q to reverse the
 
 The damping α = 0.3 and the wall width Δ = 5 nm are the slide's values. The angle is 33.7° for 50 nm, 18.4° for 100 nm and 9.5° for 200 nm. A core that points down has Q = −1 and veers left of the push, as on slides 53 and 61. Reversing the field flips the core, so Q = +1 and the skyrmion veers right. In a synthetic antiferromagnet (SAF) the drifts of the two layers cancel, so it goes straight. Near an edge, a soft repulsion takes the sideways speed to zero, as on the slide. Skyrmions, track and disk are drawn to one scale, with a disk radius of 1 µm.
 
-The rotation, the pinning spots, the track size and the flight time are game choices. At 100 m/s, a real skyrmion would cross the 0.72 µm track in about 7 ns.
+The radius of each shot is random, with log R uniform between 50 and 200 nm. The drift goes as 1/R, so a uniform radius would deal too many large skyrmions, which all veer about the same.
+
+The distribution of the radii, the rotation, the pinning spots, the track size and the flight time are game choices. At 100 m/s, a real skyrmion would cross the 0.72 µm track in about 7 ns.
 
 **Extra tab: write with a laser.** This tab does not count toward clearing the level. A 532 nm laser writes a skyrmion as wide as its spot, d = λ/(2 n sin 35°). The lens on the disk is a half sphere, so a cone aimed at its center keeps its angle and the spot shrinks by n, from 464 nm in air to 192 nm under diamond. The code traces the tilted beam through the curved face with Snell's law.
 
