@@ -1,8 +1,10 @@
-# NN videogame
+# Nano Arcade
+
+Play it in a browser: https://egoalt.github.io/nn-game/
 
 Browser game for the Nanotechnologies and Nanoelectronics final project (IST, 2026/27). Each level is built on a nanoscale effect from a different week of the course. The game runs in the browser with no install and no build step.
 
-**Project rule: the whole game is one HTML file.** The course takes a single HTML file as the project file, so every level, every check, the code, the art and the sound go inside it. Nothing may need a second file, a package or an install. That file is `index.html`. It opens on a menu, and today it holds three levels.
+**Project rule: the whole game is one HTML file.** The course asks for a web link that runs in a browser without installation, so every level, every check, the code, the art and the sound go inside it. Nothing may need a second file, a package or an install. That file is `index.html`. It opens on a menu, and today it holds three levels.
 
 ## Levels
 
